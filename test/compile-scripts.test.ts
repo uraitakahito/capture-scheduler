@@ -63,7 +63,7 @@ describe("compile_scripts", () => {
     nextAnswer = { status: 200, body: compiled };
     const out = await main([script("autoscroll", "ts")], { query: "個人情報" });
     expect(out).toEqual(compiled);
-    // 送ったのは登録済みのスクリプトそのものと、変数の名前だけ。値は送らない
+    // 送ったのは登録済みの capture scripts そのものと、変数の名前だけ。値は送らない
     expect(received).toEqual({
       scripts: [script("autoscroll", "ts")],
       variableNames: ["query"],

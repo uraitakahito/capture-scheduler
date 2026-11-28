@@ -23,6 +23,9 @@ const DOC =
   '{"id":"t","url":"http://fixtures.test/marked/page/smoke?tag=a","ts":"2026-11-05T00:00:00Z","title":"title-smoke-a","text":"text-smoke-a"}';
 const AFTER_LOAD =
   '{"id":"t-after-load","url":"urn:browserhive:snapshot:after-load:http://fixtures.test/marked/page/smoke?tag=a","ts":"2026-11-05T00:00:01Z","stage":"after-load","title":"title-smoke-a"}';
+const AFTER_CAPTURE_SCRIPTS =
+  '{"id":"t-after-capture-scripts","url":"urn:browserhive:snapshot:after-capture-scripts:http://fixtures.test/marked/page/smoke?tag=a","ts":"2026-11-05T00:00:02Z","stage":"after-capture-scripts","title":"title-smoke-a"}';
+/** BrowserHive WACZ Profile 1.30.0 より前の WACZ の行（時点の古い名）。 */
 const AFTER_BEHAVIORS =
   '{"id":"t-after-behaviors","url":"urn:browserhive:snapshot:after-behaviors:http://fixtures.test/marked/page/smoke?tag=a","ts":"2026-11-05T00:00:02Z","stage":"after-behaviors","title":"title-smoke-a"}';
 
@@ -120,9 +123,16 @@ describe("索引の段の答え", () => {
 
 describe("当たるはずの時点（ページ一覧から）", () => {
   it("写しの行があれば、写しの時点だけ（文書の行は入らない）", () => {
+    expect(expectedStages([HEADER, DOC, AFTER_LOAD, AFTER_CAPTURE_SCRIPTS].join("\n"))).toEqual([
+      "after-load",
+      "after-capture-scripts",
+    ]);
+  });
+
+  it("古い WACZ の時点の名（after-behaviors）は、capture-ledger が答える新しい名に寄せる（CAPTURE-506）", () => {
     expect(expectedStages([HEADER, DOC, AFTER_LOAD, AFTER_BEHAVIORS].join("\n"))).toEqual([
       "after-load",
-      "after-behaviors",
+      "after-capture-scripts",
     ]);
   });
 
@@ -162,21 +172,23 @@ describe("検索の当たりの照らし", () => {
 
   it("この archive の当たりの時点が、予想と同じなら通す（ほかの archive の当たりは見ない）", () => {
     const hits = [
-      { archiveId: ARCHIVE, stage: "after-behaviors" },
+      { archiveId: ARCHIVE, stage: "after-capture-scripts" },
       { archiveId: OTHER, stage: null },
       { archiveId: ARCHIVE, stage: "after-load" },
     ];
-    expect(stagesOf(hits, ARCHIVE)).toEqual(["after-behaviors", "after-load"]);
-    expect(compareSearchHits(hits, ARCHIVE, ["after-load", "after-behaviors"])).toBeUndefined();
+    expect(stagesOf(hits, ARCHIVE)).toEqual(["after-capture-scripts", "after-load"]);
+    expect(
+      compareSearchHits(hits, ARCHIVE, ["after-load", "after-capture-scripts"]),
+    ).toBeUndefined();
   });
 
   it("写しの行がある WACZ で文書の行（page）が当たったら止める（CAPTURE-48 の決まりが外れた）", () => {
     const hits = [
       { archiveId: ARCHIVE, stage: null },
       { archiveId: ARCHIVE, stage: "after-load" },
-      { archiveId: ARCHIVE, stage: "after-behaviors" },
+      { archiveId: ARCHIVE, stage: "after-capture-scripts" },
     ];
-    const reading = compareSearchHits(hits, ARCHIVE, ["after-load", "after-behaviors"]);
+    const reading = compareSearchHits(hits, ARCHIVE, ["after-load", "after-capture-scripts"]);
     expect(reading?.evidence).toContain("文書の行 (page)");
     expect(reading?.fix).toContain("v0.70.0");
   });
@@ -194,7 +206,7 @@ describe("検索の当たりの照らし", () => {
   it("時点が欠けていたら止める", () => {
     const reading = compareSearchHits([{ archiveId: ARCHIVE, stage: "after-load" }], ARCHIVE, [
       "after-load",
-      "after-behaviors",
+      "after-capture-scripts",
     ]);
     expect(reading?.evidence).toContain("と違う");
   });

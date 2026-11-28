@@ -28,7 +28,7 @@ const post = async (path: string, body: Record<string, unknown> = {}) => {
 
 const nameOf = (): string => `e2e-${randomUUID().slice(0, 8)}`;
 
-/** 深さ 0 で何も走らせない頼み。撮れたかだけを見るので、スクリプトの顔ぶれに依らない。 */
+/** 深さ 0 で何も走らせない頼み。撮れたかだけを見るので、capture scripts の顔ぶれに依らない。 */
 const REQUEST = { seeds: [`${FIXTURES}/responsive-images`], maxDepth: 0, scripts: [] };
 
 const create = async (name: string): Promise<string> => {

@@ -1,5 +1,5 @@
 /**
- * Windmill の中身の読み分け —— workspace・push・変数・スクリプト。
+ * Windmill の中身の読み分け —— workspace・push・変数・capture scripts。
  *
  * どれも「在るか」だけでなく「repo と同じか」を見る。push を忘れたことは、flow が走って
  * 古い script が動くまで何も言わない。
@@ -115,7 +115,7 @@ export const readSchedules = (paths: readonly string[]): Verdict =>
       };
 
 /**
- * スクリプトのシークレット (`catalog.json` の `params` の `kind: secret`) を置くフォルダの名前。
+ * Capture scripts のシークレット (`catalog.json` の `params` の `kind: secret`) を置くフォルダの名前。
  * 人が `wmill variable add f/waggle_secrets/<名前> --value … --secret` で置き、`crawl_host` が解く。
  *
  * フォルダそのものは `windmill/f/waggle_secrets/folder.meta.yaml` が正で、`windmill:push` が作る。
@@ -153,14 +153,14 @@ export const VARIABLES = [
 ] as const;
 
 /**
- * `GET /api/scripts` の答え。**既定で走るスクリプトが登録されていなければ ✗。**
+ * `GET /api/capture-scripts` の答え。**既定で走る capture scripts が登録されていなければ ✗。**
  *
  * 空でもクロールは始められてしまう時期が在った —— ページの中で何も走らず、スクロールも
  * 遅延読み込みも起きないまま `complete: true` のアーカイブが出る。capture-ledger は
  * いまそれを 400 で止めるが、**止まるのは頼んだ後**。doctor は「全部 ✓ なら、クロールを
  * 始めれば最後まで走る」と名乗っているので、頼む前にここで言う。
  *
- * capture-ledger v0.64.0 から、一覧は既定に入らないスクリプト（capture-scripts のカタログの `default: false`）も
+ * capture-ledger v0.64.0 から、一覧は既定に入らない capture scripts（capture-scripts のカタログの `default: false`）も
  * `enabled: false` で載せる。名指せば走るが、何も名指さないクロールは
  * 走らせない —— 載っている物が全部 `enabled: false` なら、そのクロールは 400 で断られる。`enabled` の
  * 無い行（v0.64.0 より前の capture-ledger は、有効な物だけを載せていた）は既定に数える。頼む前に言えるのは
@@ -177,14 +177,14 @@ export const readCatalog = (answer: Answer): Verdict => {
   const scripts =
     typeof value === "object" && value !== null && "scripts" in value ? value.scripts : undefined;
   if (!Array.isArray(scripts)) {
-    return { ok: false, need: `GET /api/scripts → ${shown(answer)}` };
+    return { ok: false, need: `GET /api/capture-scripts → ${shown(answer)}` };
   }
   if (scripts.length === 0) {
     return {
       ok: false,
       need:
-        "登録済みのスクリプトが無い —— 撮れてもページの中では何も走らない (クロールは 400 で断られる) → " +
-        "cd ../capture-ledger && pnpm run scripts import .upstream/capture-scripts",
+        "登録済みの capture scripts が無い —— 撮れてもページの中では何も走らない (クロールは 400 で断られる) → " +
+        "cd ../capture-ledger && pnpm run capture-scripts import .upstream/capture-scripts",
     };
   }
   const isDefault = (script: unknown): boolean =>
@@ -196,8 +196,8 @@ export const readCatalog = (answer: Answer): Verdict => {
   return {
     ok: false,
     need:
-      "登録済みのスクリプトが全部、既定に入らない (enabled: false) —— 何も名指さないクロールは 400 で断られる → " +
-      "cd ../capture-ledger && pnpm run scripts list で見て、pnpm run scripts enable <id>",
+      "登録済みの capture scripts が全部、既定に入らない (enabled: false) —— 何も名指さないクロールは 400 で断られる → " +
+      "cd ../capture-ledger && pnpm run capture-scripts list で見て、pnpm run capture-scripts enable <id>",
   };
 };
 

@@ -27,7 +27,7 @@ schedules, so doctor's `schedule` line checks that none is left. Variables are n
 Folders are synced (`skipFolders` is not set, so the default applies). `windmill/f/<name>/folder.meta.yaml`
 is the source of truth, and **a folder absent locally is deleted by push** — one created through the
 API or the UI disappears on the next push (confirmed with `windmill:diff` on 2026-11-01). The folder for
-script secrets, `f/waggle_secrets`, is made that way. The variables inside it are not synced, so a push
+capture script secrets, `f/waggle_secrets`, is made that way. The variables inside it are not synced, so a push
 neither removes nor adds them ([Following links](/crawl/)). A new folder shows up in `windmill:diff` once
 more after its first push, as `~ folder` — Windmill adds the creator to `owners` and `extra_perms` when it
 creates the folder, which differs from the local `owners: []` (measured with `f/waggle_secrets`). The next
@@ -66,15 +66,15 @@ When you drop `puppeteer`, drop its `//devDependencies` note in `package.json` t
 
 ## Layout
 
-| path                                           | what                                                                                     |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `windmill/f/waggle/*.ts`                       | the scripts Windmill runs, under Bun                                                     |
-| `windmill/f/waggle/crawl_level.flow/flow.yaml` | the flow that runs one crawl level                                                       |
-| `windmill/f/waggle_secrets/folder.meta.yaml`   | the folder for script secrets; the variables inside are placed by a person, never in git |
-| `test/`                                        | unit tests; **never put these under `windmill/f/`** — `sync push` would deploy them      |
-| `scripts/*.ts`                                 | host-side helpers (bootstrap, tokens, checks)                                            |
-| `.env.local`                                   | **written by the tools** (`WINDMILL_TOKEN`); git ignores it                              |
-| `.dev/capture-ledger.env`                      | the lines for capture-ledger. **Its `pnpm run connect` reads them**                      |
+| path                                           | what                                                                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `windmill/f/waggle/*.ts`                       | the scripts Windmill runs, under Bun                                                             |
+| `windmill/f/waggle/crawl_level.flow/flow.yaml` | the flow that runs one crawl level                                                               |
+| `windmill/f/waggle_secrets/folder.meta.yaml`   | the folder for capture script secrets; the variables inside are placed by a person, never in git |
+| `test/`                                        | unit tests; **never put these under `windmill/f/`** — `sync push` would deploy them              |
+| `scripts/*.ts`                                 | host-side helpers (bootstrap, tokens, checks)                                                    |
+| `.env.local`                                   | **written by the tools** (`WINDMILL_TOKEN`); git ignores it                                      |
+| `.dev/capture-ledger.env`                      | the lines for capture-ledger. **Its `pnpm run connect` reads them**                              |
 
 Adding an environment variable is a three-part contract, checked in both
 directions by `scripts/check-env.ts`: `.env.example`, the name lists in

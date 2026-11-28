@@ -339,14 +339,14 @@ const searchAnswers = async (): Promise<Verdict> => {
  * 名前が docs とずれていることも、flow が 404 や 401 を踏む前にここで分かる。
  */
 /**
- * スクリプトが 1 本でも登録されているか。**flow のトークンで訊く** —— 見えるかどうかは許可の
+ * Capture scripts が 1 本でも登録されているか。**flow のトークンで訊く** —— 見えるかどうかは許可の
  * 問題でもあるので、can_submit と同じ資格で確かめる。
  */
 const catalogFilled = async (): Promise<Verdict> => {
   const token = await flowToken();
   if (token === undefined) return noFlowToken;
   return readCatalog(
-    await answerOf(`${API}/api/scripts`, { headers: { authorization: `Bearer ${token}` } }),
+    await answerOf(`${API}/api/capture-scripts`, { headers: { authorization: `Bearer ${token}` } }),
   );
 };
 
@@ -556,7 +556,7 @@ export const CHECKS: readonly (Check & { e2eOnly?: true })[] = [
     section: SECTIONS.bringUp,
     // push が作る物なので、push と同じ節・同じ親。別の点検にしてあるのは、✗ の直し方が
     // 「folder.meta.yaml を git に置いて push」で、script の差とは違う話だから。
-    where: `folders/exists/${SECRETS_FOLDER_NAME} (スクリプトのシークレットの置き場。push が作る)`,
+    where: `folders/exists/${SECRETS_FOLDER_NAME} (capture scripts のシークレットの置き場。push が作る)`,
     needs: ["workspace"],
     probe: async () =>
       readSecretsFolder(await windmill(inWorkspace(`folders/exists/${SECRETS_FOLDER_NAME}`))),
@@ -670,9 +670,9 @@ export const CHECKS: readonly (Check & { e2eOnly?: true })[] = [
     probe: flowCanSubmit,
   },
   {
-    name: "スクリプト",
+    name: "capture scripts",
     section: SECTIONS.grant,
-    where: `flow のトークンで GET ${API}/api/scripts (走らせるものが在るか)`,
+    where: `flow のトークンで GET ${API}/api/capture-scripts (走らせるものが在るか)`,
     // can_submit の後。許可が無ければ 404 しか返らないので、先に訊いても何も分からない。
     needs: ["can_submit"],
     probe: catalogFilled,

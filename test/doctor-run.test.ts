@@ -54,8 +54,8 @@ describe("本物の点検の並び", () => {
         "worker→ts-compile",
         "workspace",
         "変数",
-        // スクリプトは can_submit の子。親が飛ばされれば、こちらも飛ばされる。
-        "スクリプト",
+        // Capture scripts は can_submit の子。親が飛ばされれば、こちらも飛ばされる。
+        "capture scripts",
         // シークレットのフォルダは push と同じく workspace の子。
         "シークレットのフォルダ",
         // 残った schedule の点検も workspace の子。

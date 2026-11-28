@@ -10,7 +10,7 @@ flow は `f/waggle/crawl_level` で、1 回の実行が 1 段。
 ```
 plan_level           ホストで束ね、撮る時の名乗りで robots.txt を 1 ホスト 1 回引く
   ↓
-compile_scripts      TypeScript のスクリプトを型検査して JavaScript にする（ts-compile-service）
+compile_scripts      TypeScript の capture scripts を型検査して JavaScript にする（ts-compile-service）
   ↓
 for-each             ホストごとに並列（parallelism = min(host_parallelism, BrowserHive のエンドポイントの数)）
   crawl_host           1 ホスト内は逐次。完了 → 間隔 → 次
@@ -27,7 +27,7 @@ index_level          記録に載ったぶんを索引に載せるよう capture
 compose の `ts-compile` として動く。1 本でも型が通らなければサービスは 422 を返し、段が投げる。
 flow は `fail_crawl` へ落ち、クロールは診断の件数と最初の 5 件を reason に載せて `failed` で終わる。
 reason は capture-ledger の上限の 2,000 字に切る。超えると capture-ledger が報告を断り、クロールは running のまま残って、
-後のクロールを全部塞ぐ。型が通らないスクリプトはページに届かない。
+後のクロールを全部塞ぐ。型が通らない capture scripts はページに届かない。
 
 ## 段の鍵
 
@@ -217,10 +217,10 @@ capture-ledger が持つのは書いたままの TS で、`sha256` はそのバ�
 JS にして hash を打ち直し、BrowserHive は JS の hash を照合する。2 つの hash はその 1 段で継がれる。
 `report_level` はその JS の hash を、サービスが名乗った compiler の版と受け皿の型の tag と一緒に
 capture-ledger へ運ぶ（段の報告の `compiled`）。capture-ledger はそれをクロールの TS の hash の隣に書き、
-後の段が違う hash を報告すれば 409 で断る。スクリプトが空のクロール（`scripts: []`）も 1 段として通る。
+後の段が違う hash を報告すれば 409 で断る。Capture scripts が空のクロール（`scripts: []`）も 1 段として通る。
 サービスは 200 で scripts 無しを返し、ページでは何も走らず、報告には typescript と hostTypes が付く。
 その場で書いた TS（`scripts` の `inline` の要素）も同じ道を通る。capture-ledger がクロールに
-`inline-<name>` で固定し、flow は登録済みのスクリプトと同じく変換して差し込む。
+`inline-<name>` で固定し、flow は登録済みの capture scripts と同じく変換して差し込む。
 
 `scripts` を必須にしてあるのは `capture_formats` と同じ理由。BrowserHive v11.0.0 は
 走らせるものの顔ぶれを持たないので、送らなければページの中では何も走らず、**それでも
@@ -236,7 +236,7 @@ pnpm run windmill:capture-ledger-token   # ledger_client / waggle_api_url /
                                  # ts_compile_url
 ```
 
-`u/admin/ts_compile_url` は `compile_scripts` がスクリプトを送る宛先（既定は
+`u/admin/ts_compile_url` は `compile_scripts` が capture scripts を送る宛先（既定は
 `http://ts-compile.capture-scheduler:8080`、この repo の compose の `ts-compile`。
 `TS_COMPILE_URL` で変えられる）。`pnpm run doctor` が worker からその `/healthz` に届くかを見る。
 
@@ -300,17 +300,17 @@ BrowserHive へ渡し、`{chrome}` を browser の字から Headless を外し�
 
 ## クロールごとの値 —— 変数とシークレット
 
-スクリプトは、クロールごとに違う値を 2 つの経路で受け取る。変数はスクリプトが
+Capture scripts は、クロールごとに違う値を 2 つの経路で受け取る。変数は capture scripts が
 [capture-scripts](https://github.com/uraitakahito/capture-scripts) の `defineParams`（v0.11.0 から）で宣言して読み、
 シークレットは `catalog.json` の `params` で宣言して BrowserHive の受け皿 `__bh.secrets` で読む。頁に届くのは
 どちらも受け皿で、`defineParams` は JS で `__bh.vars` に置き換わる。
 **flow はどちらも運ぶだけで中身を見ない。**
 
-| 経路             | capture-ledger が送る物                                                                                                  | `crawl_host` がすること                                                                    | 記録に残る物                                                                                                                                                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `variables`      | 名前 → 値。`POST /api/crawls` の `variables` で頼んだ物を capture-ledger が固定する                                      | そのまま BrowserHive の要求に載せる                                                        | 値（[BrowserHive WACZ](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/ja/) の `browserhive:capture.settings.variables`・capture-ledger の行）                              |
-| `secrets`        | 名前 → Windmill の変数の path（`f/waggle_secrets/<名前>`）。スクリプトの宣言から capture-ledger が集め、在るかを確かめる | `getVariable` で値に解き、BrowserHive の要求に**だけ**載せる。フォルダの外の path は投げる | 名前だけ（BrowserHive WACZ の `browserhive:capture.settings.secrets`。capture-ledger の行には path と、置いた時刻）                                                                              |
-| `secret_archive` | 値を WARC に残すシークレットの名前 → `"keep"`（宣言の `archive: "keep"`）。無ければ `{}`                                 | 要求の `secretArchive` に載せる。**`secrets` で解いた名前だけを残す**                      | どのシークレットを残したか（`browserhive:capture.settings.secretArchive`）。ほかのシークレットの値は [BrowserHive WARC](https://uraitakahito.github.io/browserhive-warc-spec/1.4.0/ja/) で `***` |
+| 経路             | capture-ledger が送る物                                                                                                        | `crawl_host` がすること                                                                    | 記録に残る物                                                                                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `variables`      | 名前 → 値。`POST /api/crawls` の `variables` で頼んだ物を capture-ledger が固定する                                            | そのまま BrowserHive の要求に載せる                                                        | 値（[BrowserHive WACZ](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/ja/) の `browserhive:capture.settings.variables`・capture-ledger の行）                              |
+| `secrets`        | 名前 → Windmill の変数の path（`f/waggle_secrets/<名前>`）。Capture scripts の宣言から capture-ledger が集め、在るかを確かめる | `getVariable` で値に解き、BrowserHive の要求に**だけ**載せる。フォルダの外の path は投げる | 名前だけ（BrowserHive WACZ の `browserhive:capture.settings.secrets`。capture-ledger の行には path と、置いた時刻）                                                                              |
+| `secret_archive` | 値を WARC に残すシークレットの名前 → `"keep"`（宣言の `archive: "keep"`）。無ければ `{}`                                       | 要求の `secretArchive` に載せる。**`secrets` で解いた名前だけを残す**                      | どのシークレットを残したか（`browserhive:capture.settings.secretArchive`）。ほかのシークレットの値は [BrowserHive WARC](https://uraitakahito.github.io/browserhive-warc-spec/1.4.0/ja/) で `***` |
 
 どれも空なら鍵ごと送らない（v21 までの BrowserHive は知らない欄を 400 で断る）。古い capture-ledger は
 どれも送らないので flow からは `null` で届き、`crawl_host` は「無い」と読む —— `artifact_sink` も
@@ -319,7 +319,7 @@ BrowserHive へ渡し、`{chrome}` を browser の字から Headless を外し�
 この引数を断らない。Windmill は既定で引数を flow の schema に照らさず（capture-ledger が `frontier` の要素に足す `lastFinishedAt` は、
 schema に無いまま `plan_level` まで届いてきた）、運ぶ段が無いので、そこでも値は隠れる。
 
-**BrowserHive は WARC の中でもシークレットの値を隠す**（v29.0.0 から）。スクリプトが送った値もサイトが返した値も、
+**BrowserHive は WARC の中でもシークレットの値を隠す**（v29.0.0 から）。Capture scripts が送った値もサイトが返した値も、
 `secretArchive` に名前の無い物は `***` になる。`crawl_host` が `secretArchive` に残すのは、自分が組んだ `secrets` に在る
 名前だけ —— BrowserHive は `secrets` に無い名前を 400 で断り、それは 1 ページではなくクロールの全部の取り込みに当たる。
 capture-ledger も行に固定した名前だけを送るが、ここでも見直す。BrowserHive は 8 字未満の隠す値と、隠す値を書いた取り込みの URL も
@@ -334,7 +334,7 @@ capture-ledger も行に固定した名前だけを送るが、ここでも見�
 pnpm run windmill:cli variable add '<値>' f/waggle_secrets/<名前> --secret --description '<何の鍵か>'
 ```
 
-- 名前はスクリプトが宣言した綴り（`^[a-z][a-z0-9_]*$`）。path を組むのは capture-ledger で、`crawl_host` は
+- 名前は capture scripts が宣言した綴り（`^[a-z][a-z0-9_]*$`）。path を組むのは capture-ledger で、`crawl_host` は
   `f/waggle_secrets/` の外の path を名前と一緒に投げる。
 - フォルダ `f/waggle_secrets` は `windmill/f/waggle_secrets/folder.meta.yaml` が正で、`windmill:push` が作る。
   **API や UI で作ったフォルダは次の push で消える**（`wmill sync push` は手元に無いフォルダを消す）。中の変数は
@@ -347,5 +347,5 @@ pnpm run windmill:cli variable add '<値>' f/waggle_secrets/<名前> --secret --
   伏せない）が、`crawl_host` は元から値を log に出さない（出すのは名前と、そのうち WARC に残す物だけ）。BrowserHive の
   側の扱い（残すと言わなければ WARC でも隠す・ログで伏せる・頁の JS からは読める）は BrowserHive の docs を見ること。
 
-予定の `request` は `POST /api/crawls` と同じ形なので、`variables` も書ける。シークレットは書かない —— スクリプトが
+予定の `request` は `POST /api/crawls` と同じ形なので、`variables` も書ける。シークレットは書かない —— capture scripts が
 宣言した名前を、capture-ledger が回ごとに Windmill の変数に結ぶので、定期の回でも手で始めたクロールでも同じ値が届く。

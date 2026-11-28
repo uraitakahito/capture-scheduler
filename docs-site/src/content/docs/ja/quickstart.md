@@ -14,10 +14,10 @@ Windmill は capture-ledger のスタックの 2 つを使う。OpenFGA には�
 スタックが動いていることを確かめる。向こうの `pnpm run dev:up` は §3 以降をまとめて
 やるので、手で打つのは §1 と §2 だけでもよい。
 
-**§4 のスクリプトを忘れないこと。** BrowserHive は走らせるものの顔ぶれを持たないので、
+**§4 の capture scripts を忘れないこと。** BrowserHive は走らせるものの顔ぶれを持たないので、
 `scripts` 表が空だと、クロールはページの中で何も走らせない —— スクロールも遅延読み込みも
 起きないまま、成功したアーカイブが出る（`recordRandom` を頼んだクロールの頁には BrowserHive 自身の乱数を記録するスクリプトが
-入るが、乱数を記録するだけでスクロールはしない）。下の `doctor` の**スクリプト**がそれを言う。
+入るが、乱数を記録するだけでスクロールはしない）。下の `doctor` の **capture scripts** がそれを言う。
 
 ```sh
 curl -s -o /dev/null -w '%{http_code}\n' -H 'authorization: Bearer dev-key' http://127.0.0.1:8090/stores
@@ -156,9 +156,9 @@ worker が実際に持つ gateway から組みます（`container inspect windmi
 「宛先が古い」と言うので、そのときは `windmill:capture-ledger-token` をやり直します。Floci のプールが作り直されたときは、
 `dev:up --from idp` がやり直します（[トークンの経路](#トークンの経路)）。
 
-スクリプトが `catalog.json` の `params` で `kind: secret` と宣言した名前は、人が Windmill の変数
+Capture scripts が `catalog.json` の `params` で `kind: secret` と宣言した名前は、人が Windmill の変数
 `f/waggle_secrets/<名前>` に置く（置き方は[リンクを辿る](/crawl/)の「シークレットは Windmill の変数」）。
-フォルダ `f/waggle_secrets` は `windmill:push` が作る。宣言したスクリプトを使うクロールは、変数が無ければ
+フォルダ `f/waggle_secrets` は `windmill:push` が作る。宣言した capture scripts を使うクロールは、変数が無ければ
 capture-ledger が 400 で名指して始めない。
 
 ### windmill にクロールを許可する
@@ -266,7 +266,7 @@ run      http://127.0.0.1:8000/run/01a0ba19-…?workspace=crawler
 取り出す archive 928d640f-… の先頭が PK (WACZ = zip)
 合本     r1 を書いた —— 頁 3・WACZ 1 本。replayweb-player の /wacz/org/acme/crawls/545e912c-…/r1/replay.json にこの回の archive が在る
 索引     載せたアーカイブ 1 本・載らなかった 0 本・索引の件数 2
-検索     「smokemh5k2x1fq3」で archive 928d640f-… の after-load・after-behaviors が当たる (ページ一覧から予想した時点と同じ)
+検索     「smokemh5k2x1fq3」で archive 928d640f-… の after-load・after-capture-scripts が当たる (ページ一覧から予想した時点と同じ)
 撮れた   http://capture-fixtures.capture-ledger:8080/marked/page/smoke?tag=smokemh5k2x1fq3
 ```
 
@@ -292,7 +292,7 @@ capture-ledger が返すのは、その版から）。
 
 | 見えたもの                                                                                                                                      | 意味                                                                                                                                                                              | 直す                                                                                                                                                                   |
 | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| doctor のスクリプトが ✗ ／ smoke が 400 `no scripts are registered`                                                                             | 登録済みのスクリプトが無いか、全部が既定に入らない（無効）。何も名指さないクロールは断られる                                                                                      | capture-ledger で `pnpm run scripts import .upstream/capture-scripts`。全部が無効なら `pnpm run scripts enable <id>`                                                   |
+| doctor の capture scripts が ✗ ／ smoke が 400 `no scripts are registered`                                                                      | 登録済みの capture scripts が無いか、全部が既定に入らない（無効）。何も名指さないクロールは断られる                                                                               | capture-ledger で `pnpm run capture-scripts import .upstream/capture-scripts`。全部が無効なら `pnpm run capture-scripts enable <id>`                                   |
 | doctor の windmill が ✗ で、下の点検が「先に windmill を」                                                                                      | Windmill が落ちている                                                                                                                                                             | `container-compose up -d`（この repo で）                                                                                                                              |
 | doctor の push が ✗「repo と中身が違う」                                                                                                        | script を直したが push していない（または Windmill の UI で直した）                                                                                                               | `pnpm run windmill:push`（違いを見るだけなら `windmill:diff`）                                                                                                         |
 | doctor の worker→browserhive が ✗「名前が引けない」（止めた直後の数秒は「3 秒で答えない」）／smoke の原因が `[cap] BrowserHive に届きません: …` | BrowserHive のコンテナが止まっている（止めたコンテナは名前ごと消える）                                                                                                            | capture-ledger で `pnpm run stack:up`                                                                                                                                  |

@@ -13,10 +13,10 @@ Before you start, finish §1–§5 of capture-ledger's
 submodules and `.env`, `stack:up`, the database, the two OpenFGA ids) and check that the stack is up.
 Its `pnpm run dev:up` does §3 onwards in one go, so §1 and §2 are the only ones you have to type.
 
-**Do not skip the scripts in §4.** BrowserHive holds no roster of its own, so an empty `scripts`
+**Do not skip the capture scripts in §4.** BrowserHive holds no roster of its own, so an empty `scripts`
 table means a crawl runs nothing inside the page — no scrolling, no lazy loading — and still
 produces a successful archive (a crawl that asks for `recordRandom` gets BrowserHive's own recorder in the page,
-which records random values and scrolls nothing). The スクリプト (scripts) check in `doctor` below says so.
+which records random values and scrolls nothing). The `capture scripts` check in `doctor` below says so.
 
 ```sh
 curl -s -o /dev/null -w '%{http_code}\n' -H 'authorization: Bearer dev-key' http://127.0.0.1:8090/stores
@@ -160,10 +160,10 @@ When the address moves, the container→api line of `pnpm run doctor` says the a
 re-run `windmill:capture-ledger-token` then. When Floci's pool is recreated,
 `dev:up --from idp` re-runs it for you ([How the token gets there](#how-the-token-gets-there)).
 
-Names a script declares as `kind: secret` in the `params` of its `catalog.json` are placed by a
+Names a capture script declares as `kind: secret` in the `params` of its `catalog.json` are placed by a
 person in Windmill variables `f/waggle_secrets/<name>` (how: "Secrets are Windmill variables" on
 [Following links](/crawl/)). The folder `f/waggle_secrets` is created by `windmill:push`. A crawl
-that uses such a script is refused by the ledger with a 400 naming the missing variable.
+that uses such a capture script is refused by the ledger with a 400 naming the missing variable.
 
 ### Let windmill start crawls
 
@@ -274,7 +274,7 @@ run      http://127.0.0.1:8000/run/01a0ba19-…?workspace=crawler
 取り出す archive 928d640f-… の先頭が PK (WACZ = zip)
 合本     r1 を書いた —— 頁 3・WACZ 1 本。replayweb-player の /wacz/org/acme/crawls/545e912c-…/r1/replay.json にこの回の archive が在る
 索引     載せたアーカイブ 1 本・載らなかった 0 本・索引の件数 2
-検索     「smokemh5k2x1fq3」で archive 928d640f-… の after-load・after-behaviors が当たる (ページ一覧から予想した時点と同じ)
+検索     「smokemh5k2x1fq3」で archive 928d640f-… の after-load・after-capture-scripts が当たる (ページ一覧から予想した時点と同じ)
 撮れた   http://capture-fixtures.capture-ledger:8080/marked/page/smoke?tag=smokemh5k2x1fq3
 ```
 
@@ -300,7 +300,7 @@ Every row was produced for real and checked (2026-09-19). Of the container→api
 
 | What you see                                                                                                                                         | Meaning                                                                                                                                                          | Fix                                                                                                                                                            |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| doctor: スクリプト ✗ / smoke: 400 `no scripts are registered`                                                                                        | the ledger has no scripts, or none that run by default (all disabled) — a crawl that names none is refused                                                       | in capture-ledger: `pnpm run scripts import .upstream/capture-scripts`; if all are disabled, `pnpm run scripts enable <id>`                                    |
+| doctor: capture scripts ✗ / smoke: 400 `no scripts are registered`                                                                                   | the ledger has no capture scripts, or none that run by default (all disabled) — a crawl that names none is refused                                               | in capture-ledger: `pnpm run capture-scripts import .upstream/capture-scripts`; if all are disabled, `pnpm run capture-scripts enable <id>`                    |
 | doctor: windmill ✗, and the checks below say "先に windmill を"                                                                                      | Windmill is down                                                                                                                                                 | `container-compose up -d` (in this repo)                                                                                                                       |
 | doctor: push ✗ "repo と中身が違う"                                                                                                                   | a script was changed but not pushed (or was edited in the Windmill UI)                                                                                           | `pnpm run windmill:push` (`windmill:diff` to just look)                                                                                                        |
 | doctor: worker→browserhive ✗ "名前が引けない" ("3 秒で答えない" for a few seconds right after the stop) / smoke: `[cap] BrowserHive に届きません: …` | a BrowserHive container is stopped (a stopped container loses its DNS name too)                                                                                  | `pnpm run stack:up` in capture-ledger                                                                                                                          |

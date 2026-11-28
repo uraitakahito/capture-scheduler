@@ -107,13 +107,13 @@ export interface CaptureSettings {
   /**
    * クロールごとのシークレット (名前 → **解いた後の値**)。解くのは `main` —— capture-ledger が渡すのは
    * Windmill の変数の path で、`resolveSecrets` が `f/waggle_secrets/` の下だけを `getVariable` で読む。
-   * BrowserHive は datapackage.json の `browserhive:capture.settings.secrets` に名前だけを残し、v29.0.0 からは、スクリプトが通信に載せた値もサイトが返した値も
+   * BrowserHive は datapackage.json の `browserhive:capture.settings.secrets` に名前だけを残し、v29.0.0 からは、capture scripts が通信に載せた値もサイトが返した値も
    * WARC の中で `***` に置き換える (`secretArchive` に名前の在る物だけ、通信の記録に値のまま残す)。
    * ここでも log にも `PageResult` にも出さない —— 値が在るのは BrowserHive への要求の本文だけ。
    */
   secrets?: Record<string, string>;
   /**
-   * 値を WARC に残すシークレット (名前 → `"keep"`)。capture-ledger がスクリプトの宣言 (`archive: "keep"`) から組む。
+   * 値を WARC に残すシークレット (名前 → `"keep"`)。capture-ledger が capture scripts の宣言 (`archive: "keep"`) から組む。
    * 要求に載せるのは **`secrets` に在る名前だけ** (`keptSecrets`) —— BrowserHive は `secrets` に無い名前を 400 で断り、
    * それは 1 ページではなくクロールの全部の取り込みに当たる。
    */
@@ -458,7 +458,7 @@ const captureOnAny = async (
 };
 
 /**
- * スクリプト 1 本を、BrowserHive の `Script` の形にする。
+ * Capture script 1 本を、BrowserHive の `Script` の形にする。
  *
  * **`version` は送らない。** あちらは `id` / `source` / `sha256` / `options` しか
  * 持たない —— 版は capture-ledger の言葉で、走る側には関係が無い。どの版が走ったかは
@@ -543,7 +543,7 @@ export const askedRecordRandom = (value: boolean | null | undefined): boolean =>
 };
 
 /**
- * スクリプトのシークレットを置くフォルダ。**この外の path は解かない。** path を組むのは capture-ledger で、
+ * Capture scripts のシークレットを置くフォルダ。**この外の path は解かない。** path を組むのは capture-ledger で、
  * capture-ledger も同じ線で断る (二重の検査) —— ここまで外の path が届いたなら、運ぶ途中で入れ替わったか
  * capture-ledger が壊れたかのどちらかで、黙って読んでよい物ではない。doctor の `SECRETS_FOLDER_NAME`
  * (`scripts/doctor/windmill-contents.ts`) と同じ名前。食い違いは試験が止める。
@@ -612,7 +612,7 @@ const captureOne = async (
     ...toPreload(capture.scripts),
     // 在れば BrowserHive はここへ押し出し、自前の保管庫へは書かない。
     ...(capture.artifactSink === undefined ? {} : { artifactSink: capture.artifactSink }),
-    // クロールごとの値。変数は受け皿の `__bh.vars` (スクリプトは `defineParams` で読む)、シークレットは
+    // クロールごとの値。変数は受け皿の `__bh.vars` (capture scripts は `defineParams` で読む)、シークレットは
     // `__bh.secrets` で頁に届く。値を WARC に残すシークレットは `secretArchive` (送る secrets に在る名前だけ)。
     // 空なら鍵ごと送らない。
     ...bagOf("variables", capture.variables),
@@ -801,7 +801,7 @@ export async function main(
    */
   variables?: Record<string, string>,
   /**
-   * クロールごとのシークレット (名前 → Windmill の変数の path)。capture-ledger がスクリプトの宣言
+   * クロールごとのシークレット (名前 → Windmill の変数の path)。capture-ledger が capture scripts の宣言
    * (`catalog.json` の `params` の `kind: secret`) から集め、在るかを確かめてから**必ず送る**
    * (無ければ `{}`)。path は `f/waggle_secrets/` の下に限る。**値を解くのはここ**で、解いた値は
    * BrowserHive への要求にだけ載せる。

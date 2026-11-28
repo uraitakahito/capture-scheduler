@@ -645,7 +645,7 @@ describe("成果物の送り先", () => {
  * id / source / sha256 / options、`behaviors` と `preload` は素の配列) —— 届く形は
  * e2e が本物の server で確かめる。
  */
-describe("ページで走らせるスクリプト", () => {
+describe("ページで走らせる capture scripts", () => {
   const formats = { png: false, webp: false, html: false, links: false, mhtml: false, wacz: true };
   const script = (
     id: string,
@@ -728,7 +728,7 @@ describe("ページで走らせるスクリプト", () => {
 /**
  * **クロールごとの値を運ぶ。** 変数は capture-ledger が固定した名前 → 値、シークレットは `main` が Windmill の
  * 変数から解いた名前 → 値。この層は中身を見ず、要求の `variables` / `secrets` に載せるだけ。
- * 頁の中では受け皿の `__bh.vars` (スクリプトは `defineParams` で読む) / `__bh.secrets` になる。
+ * 頁の中では受け皿の `__bh.vars` (capture scripts は `defineParams` で読む) / `__bh.secrets` になる。
  */
 describe("頼まれた User-Agent", () => {
   const formats = { png: false, webp: false, html: false, links: false, mhtml: false, wacz: true };

@@ -8,7 +8,7 @@
  * **当たるはずの時点は、その BrowserHive WACZ のページ一覧から決める。** BrowserHive v25.0.0 から、ページ一覧の
  * 1 行目は取り込んだ文書の行 (stage が無い) で、写しがあればその後に時点ごとの行が並ぶ。capture-ledger
  * (v0.70.0 から) は、写しの行があれば写しの時点だけを索引に入れ、文書の行は入れない
- * (文書の行は after-behaviors の写しとほぼ同じ文なので、入れると同じ語が 1 本で 2 回当たる)。写しの行が
+ * (文書の行は after-capture-scripts の写しとほぼ同じ文なので、入れると同じ語が 1 本で 2 回当たる)。写しの行が
  * 無ければ、文書の行の 1 件 (`page`) を入れる。
  *
  * 入出力を持たない。訊くのは `smoke.ts`。
@@ -122,6 +122,14 @@ export const readIndexFailure = (message: string): string | undefined => {
 };
 
 /**
+ * 時点の古い名 → 新しい名（CAPTURE-506）。BrowserHive WACZ Profile 1.30.0 より前の WACZ の中は古い名のままで、
+ * capture-ledger は新しい名で答える。読んだ直後に寄せ、ここから先は新しい名だけを扱う。
+ */
+const RENAMED_STAGES: Readonly<Record<string, string>> = {
+  "after-behaviors": "after-capture-scripts",
+};
+
+/**
  * BrowserHive WACZ の `pages/pages.jsonl` から、索引に載るはずの時点。写しの行 (stage を持つ行) があればその時点を
  * 一覧の順に、無ければ文書の行の 1 件 (`page`)。見出しの行 (url を持たない) は数えない。
  */
@@ -136,7 +144,8 @@ export const expectedStages = (pagesJsonl: string): string[] => {
     );
   const staged = rows
     .map((row) => row["stage"])
-    .filter((stage): stage is string => typeof stage === "string" && stage !== "");
+    .filter((stage): stage is string => typeof stage === "string" && stage !== "")
+    .map((stage) => RENAMED_STAGES[stage] ?? stage);
   return staged.length > 0 ? staged : ["page"];
 };
 
