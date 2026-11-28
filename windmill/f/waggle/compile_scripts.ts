@@ -26,7 +26,7 @@
  */
 import * as wmill from "windmill-client";
 
-/** capture script 1 本。`crawl_host.ts` の CrawlScript と同じ形。入力は TS、出力は JS。 */
+/** Capture script 1 本。`crawl_host.ts` の CrawlScript と同じ形。入力は TS、出力は JS。 */
 export interface CrawlScript {
   id: string;
   version: number;
@@ -44,7 +44,7 @@ export interface Compiled {
   hostTypes: string;
   /** 同じ TS の並びを、変換サービスが前にも変換していたか */
   cached: boolean;
-  /** capture script ごとの変数の宣言 (defineParams)。入力と同じ並び。この段は中身を見ない */
+  /** Capture script ごとの変数の宣言 (defineParams)。入力と同じ並び。この段は中身を見ない */
   declarations?: unknown[];
 }
 
