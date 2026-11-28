@@ -1,5 +1,5 @@
 /**
- * クロールの語を、旧い言い方で書いていないかを見張る。規則は下の RULES の 14 個。
+ * クロールの語を、旧い言い方で書いていないかを見張る。規則は下の RULES の 15 個。
  *
  * ## なぜ要るのか
  *
@@ -14,6 +14,13 @@
  *   （doctor の点検の名前「スクリプト」・Windmill の説明・docs・試験の文で 62 か所。capture-ledger と capture-workbench も同じ）。
  *   「目録」は browserhive と wacz-validator では WACZ の中の storage の目録を指す。この repo はそれを
  *   持たないので、全部見る
+ * - **取り込みを頼む側が付けてページで走らせる物は capture scripts（1 本は capture script）と書く。** 2026-11 に
+ *   （Jira CAPTURE-506）、「スクリプト」から一式でそろえた（日本語の文の中でも英字。文の頭は Capture scripts）。
+ *   「スクリプト」はページ自身の JavaScript とも読めた。doctor の点検の名前は「capture scripts」、置き場は
+ *   「登録済みの capture scripts」、capture-ledger の API は `/api/capture-scripts`、CLI は `pnpm run capture-scripts …`。
+ *   Windmill の script（`f/waggle/compile_scripts` など）・ページ自身の JS・乱数を記録するスクリプトはそのまま。
+ *   古い名前の形（OLD_CAPTURE_SCRIPTS）だけを見る。下の古い項の「スクリプト」は、その時の言い方のまま残す
+ *   （capture-ledger・capture-workbench も見張っている）
  * - **network は「通信」と書く。** 2026-11 に「網」（network の 1 字の直訳）から「通信」へそろえた（docs・
  *   試験とコメントの注記で 8 か所。browserhive・capture-ledger・capture-workbench も同じ日にそろえている）。「網」は
  *   読み手に通じにくい。基盤のネットワーク（私設ネットワーク・default ネットワーク）は「ネットワーク」と
@@ -130,6 +137,13 @@ const OLD_FORMAT_OWNER = /BrowserHive\s*(の|'s)\s*WA(RC|CZ)(?!\s*Profile)/u;
 const OLD_RANDOM =
   /乱数\s*[をのは]\s*控え|控えた\s*乱数|控える\s*スクリプト|控え(?:た|なかった)\s*取り込み/u;
 
+/**
+ * Capture scripts の古い名前の形（CAPTURE-506 まで）。置き場の呼び名・doctor の点検の名前・API の path・CLI だけ。
+ * Windmill の API の `scripts/get/p/…` と、capture-ledger の file の名 `src/api/scripts.ts` は当てない。
+ */
+const OLD_CAPTURE_SCRIPTS =
+  /登録済みのスクリプト|サイト用のスクリプト|name: "スクリプト"|pnpm run scripts(?![\w:-])|(?<![\w/])\/api\/scripts(?![\w-])/u;
+
 const RULES: { find: (line: string) => boolean; say: string }[] = [
   {
     find: (line) => line.replace(ALLOWED, "").includes("種"),
@@ -141,7 +155,7 @@ const RULES: { find: (line: string) => boolean; say: string }[] = [
   },
   {
     find: (line) => line.includes("目録"),
-    say: "「目録」が残っています。ページで走らせる物は「スクリプト」、置き場は「登録済みのスクリプト」（登録済みのスクリプトが無い）と書きます。",
+    say: "「目録」が残っています。ページで走らせる物は capture scripts、置き場は「登録済みの capture scripts」（登録済みの capture scripts が無い）と書きます。",
   },
   {
     find: (line) => line.replace(NOT_NET, "").includes("網"),
@@ -153,7 +167,7 @@ const RULES: { find: (line: string) => boolean; say: string }[] = [
   },
   {
     find: (line) => line.includes("札"),
-    say: "「札」が残っています。スクリプトの `sites` は「対象サイト」と書きます。",
+    say: "「札」が残っています。Capture script の `sites` は「対象サイト」と書きます。",
   },
   {
     find: (line) => OLD_SUITE.test(line),
@@ -175,12 +189,12 @@ const RULES: { find: (line: string) => boolean; say: string }[] = [
     find: (line) => line.includes("注入口") || line.replace(NOT_KUCHI, "").includes("口"),
     say:
       "「口」が残っています。HTTP の method と path の組と BrowserHive の宛先 URL は「エンドポイント」、待ち受けの番号は" +
-      "「ポート」、スクリプトを差し込む時は「phase」、成果物を PUT する先は「受け取り先」と書きます（切り口・入口・出口はそのまま）。",
+      "「ポート」、capture script を差し込む時は「phase」、成果物を PUT する先は「受け取り先」と書きます（切り口・入口・出口はそのまま）。",
   },
   {
     find: (line) => line.includes("台帳"),
     say:
-      "「台帳」が残っています。システムは capture-ledger、置き場は「登録済みのスクリプト」（登録する・登録されていない）、" +
+      "「台帳」が残っています。システムは capture-ledger、置き場は「登録済みの capture scripts」（登録する・登録されていない）、" +
       "DB に入ったことは「capture-ledger に載る」と書きます（CAPTURE-186）。",
   },
   {
@@ -194,6 +208,13 @@ const RULES: { find: (line: string) => boolean; say: string }[] = [
     say:
       "乱数の「控え」が残っています。頁の JS が受け取った乱数を残すことは「乱数を記録する」（記録した・記録しなかった）、" +
       "残した物は「乱数の記録」と書きます（t-azdk）。",
+  },
+  {
+    find: (line) => OLD_CAPTURE_SCRIPTS.test(line),
+    say:
+      "capture scripts の古い名前が残っています。置き場は「登録済みの capture scripts」、doctor の点検は「capture scripts」、" +
+      "capture-ledger の API は `/api/capture-scripts`、CLI は `pnpm run capture-scripts …` と書きます（Windmill の script・" +
+      "ページの JS・乱数を記録するスクリプトはそのまま。CAPTURE-506）。",
   },
 ];
 

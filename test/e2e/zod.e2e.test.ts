@@ -5,7 +5,7 @@ import { FIXTURES, ledger, mintToken, requestCounts, resetFixtures } from "./hel
 import { readWacz, textOf } from "./helpers/wacz.js";
 
 /**
- * **スクリプトの `import { z } from "zod"` が、本物の Chromium のページの中で動く。**
+ * **Capture script の `import { z } from "zod"` が、本物の Chromium のページの中で動く。**
  *
  * ts-compile-service の単体は `node:vm` で組み上げの形を見る。本物の CSP に投げられないか、相手のサイトへ
  * 違反の報告が飛ばないか、BrowserHive が終わりを待てるかは、本物を通さないと言えない。
@@ -16,12 +16,12 @@ import { readWacz, textOf } from "./helpers/wacz.js";
  * ## `await` の後で動かす
  *
  * `page.evaluate` の同期の間は CDP が eval を許すので、同期のまま `new Function` を呼んでも CSP に当たらない
- * (Chrome for Testing 156 で 0 回)。`await` の後は CSP に戻る。だから試すスクリプトも対照も、`await` の後で動かす。
+ * (Chrome for Testing 156 で 0 回)。`await` の後は CSP に戻る。だから試す capture script も対照も、`await` の後で動かす。
  *
  * ## 報告が届く間を置く
  *
  * 違反の報告はブラウザが後から送る。取り込みが先に終わると、0 回が「飛ばなかった」のか「まだ」なのかを
- * 分けられない。スクリプトの中で待ち、対照で届くことを示す。
+ * 分けられない。Capture scripts の中で待ち、対照で届くことを示す。
  */
 
 /** `/csp/strict` の報告のエンドポイント (capture-fixtures の `CSP_REPORT.path`) */
@@ -72,7 +72,7 @@ const logOf = async (crawlId: string): Promise<LogLine[]> => {
   return got.log?.lines ?? [];
 };
 
-describe("スクリプトで Zod を使う", () => {
+describe("Capture scripts で Zod を使う", () => {
   it("厳しい CSP のページで Zod が動き、相手のサイトへ報告が飛ばない", async () => {
     await resetFixtures();
     const mark = `z-${randomUUID().slice(0, 8)}`;
@@ -97,7 +97,7 @@ const Mark = z.object({ mark: z.string() });
     expect(counts["/csp/strict"], "取り込みが届いていない").toBeGreaterThan(0);
     expect(
       counts[`/plain-html?zod=${mark}`] ?? 0,
-      "Zod の parse の後の印が届かない —— ページの中で投げたか、スクリプトが走っていない",
+      "Zod の parse の後の印が届かない —— ページの中で投げたか、capture scripts が走っていない",
     ).toBeGreaterThan(0);
     expect(counts[CSP_REPORT] ?? 0, "Zod が eval を試して、相手のサイトへ報告が飛んだ").toBe(0);
   });
@@ -122,7 +122,7 @@ const Mark = z.object({ mark: z.string() });
     expect((await requestCounts())[CSP_REPORT] ?? 0, "違反の報告が届かない").toBeGreaterThan(0);
   });
 
-  it("BrowserHive がスクリプトの終わりを待つ —— 待つ間の時間がログに出る", async () => {
+  it("BrowserHive が capture scripts の終わりを待つ —— 待つ間の時間がログに出る", async () => {
     await resetFixtures();
     const waitMs = 1500;
     const { crawlId, got } = await crawlWith(

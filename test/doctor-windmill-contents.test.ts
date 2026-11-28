@@ -105,7 +105,7 @@ describe("readPush", () => {
 describe("readCatalog", () => {
   const listed = (scripts: unknown[]) => ({ status: 200, body: JSON.stringify({ scripts }) });
 
-  it("既定に入るスクリプトが 1 つでも在れば ✓ —— 既定に入らない物が並んでいても", () => {
+  it("既定に入る capture scripts が 1 つでも在れば ✓ —— 既定に入らない物が並んでいても", () => {
     expect(
       readCatalog(
         listed([
@@ -122,12 +122,14 @@ describe("readCatalog", () => {
 
   it("全部が既定に入らなければ ✗ —— 何も名指さないクロールは 400 で断られる", () => {
     expect(need(readCatalog(listed([{ id: "autofetch", enabled: false }])))).toMatch(
-      /^登録済みのスクリプトが全部、既定に入らない .*、pnpm run scripts enable <id>$/,
+      /^登録済みの capture scripts が全部、既定に入らない .*、pnpm run capture-scripts enable <id>$/,
     );
   });
 
   it("空なら、取り込みを言う", () => {
-    expect(need(readCatalog(listed([])))).toMatch(/^登録済みのスクリプトが無い .* scripts import /);
+    expect(need(readCatalog(listed([])))).toMatch(
+      /^登録済みの capture scripts が無い .* pnpm run capture-scripts import /,
+    );
   });
 
   it("404 は許可を疑う", () => {

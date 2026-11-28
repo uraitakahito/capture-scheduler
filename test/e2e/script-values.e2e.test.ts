@@ -150,7 +150,7 @@ beforeAll(async () => {
   api = ledger(await mintToken());
 });
 
-/** 置いた変数は消す。残しても害は無い (値は毎回無作為) が、登録したスクリプトの broken の試験と同じく後を残さない。 */
+/** 置いた変数は消す。残しても害は無い (値は毎回無作為) が、登録した capture scripts の broken の試験と同じく後を残さない。 */
 afterAll(async () => {
   if ((process.env["WINDMILL_TOKEN"] ?? "") === "") return;
   await fetch(`${WINDMILL}/api/w/${WORKSPACE}/variables/delete/${SECRET_PATH}`, {

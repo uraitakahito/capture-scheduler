@@ -169,7 +169,7 @@ const runScript = async (path: string, args: Record<string, unknown>): Promise<u
  * `document.readyState` —— 遷移の前に走れば `loading`、読み込みの後なら `complete` になる。
  *
  * **同じ文字列を behavior でも preload でも送れる形にする**（await を使わない IIFE）。読み込みの後なら、
- * BrowserHive がスクリプトの後でネットワークが静まるのを待つので、要求は撮り終える前に届く。
+ * BrowserHive が capture scripts の後でネットワークが静まるのを待つので、要求は撮り終える前に届く。
  */
 const probe = (run: string): string =>
   `(() => {\n  void fetch("/plain-html?inline=${run}&state=" + document.readyState);\n})();\n`;
@@ -358,9 +358,9 @@ describe("クロールが flow を通って索引まで終わる", () => {
   });
 
   /**
-   * **登録したスクリプトが、ページの中で走ったか。**
+   * **登録した capture scripts が、ページの中で走ったか。**
    *
-   * ここまでの検査は「撮れたか」「記録できたか」しか見ていない。登録済みのスクリプトが無くても、flow が
+   * ここまでの検査は「撮れたか」「記録できたか」しか見ていない。登録済みの capture scripts が無くても、flow が
    * `scripts` を落としても、取り込みは成功しアーカイブも出る —— `complete: true` のまま。
    * その差を外から見分ける手が要る。
    *
@@ -375,7 +375,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
    * autofetch は capture-scripts v0.5.0 から既定に入らない（カタログの `default: false`。capture-ledger v0.64.0 は
    * 全部の版を無効にして持つ）ので、名指して頼む。名指せば、capture-ledger は最新版を配る。
    */
-  it("登録したスクリプトが、ページの中で走る", async () => {
+  it("登録した capture scripts が、ページの中で走る", async () => {
     await fetch(`${FIXTURES_HOST}/__reset`, { method: "POST" });
 
     const started = await fetch(`${WAGGLE}/api/crawls`, {
@@ -393,7 +393,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
       started.status,
       startedBody +
         (started.status === 400
-          ? " —— autofetch は登録されていますか (capture-ledger: pnpm run scripts import .upstream/capture-scripts)"
+          ? " —— autofetch は登録されていますか (capture-ledger: pnpm run capture-scripts import .upstream/capture-scripts)"
           : started.status === 409
             ? " —— 走行中のクロールが残っています。**この試験が途中で落ちると必ずこうなる**"
             : ""),
@@ -418,7 +418,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
           scripts.map((script) => script.id),
           "capture-ledger が名指した autofetch を配っていない",
         ).toEqual(["autofetch"]);
-        // 走った JS の hash と変換の記録が、報告で capture-ledger に戻っている。登録済みのスクリプトの sha256 は TS の物なので、
+        // 走った JS の hash と変換の記録が、報告で capture-ledger に戻っている。登録済みの capture scripts の sha256 は TS の物なので、
         // JS の物と同じなら「変換されていない」。
         for (const script of scripts) {
           expect(
@@ -448,15 +448,15 @@ describe("クロールが flow を通って索引まで終わる", () => {
     // 登録済みの autofetch がページの中で走った。
     expect(
       counts["/assets/hero-2x.svg"],
-      "autofetch が走っていない —— 登録済みのスクリプト・flow の scripts・BrowserHive の受け皿のどれかで切れている",
+      "autofetch が走っていない —— 登録済みの capture scripts・flow の scripts・BrowserHive の受け皿のどれかで切れている",
     ).toBeGreaterThan(0);
   });
 
   /**
-   * **スクリプトを空にしたクロールは、何も走らせずに成功する。**
+   * **Capture scripts を空にしたクロールは、何も走らせずに成功する。**
    *
    * 上の試験の対照。同じページ・同じ条件で、capture-ledger に `scripts: []` (「何も走らせない」という意思) を渡す。
-   * compile の段はスクリプトが空でも 200 で通し (ts-compile-service v0.2.1 から)、BrowserHive はページの中で
+   * compile の段は capture scripts が空でも 200 で通し (ts-compile-service v0.2.1 から)、BrowserHive はページの中で
    * 何も走らせない。その証拠は fixtures の request log に在る —— autofetch が居なければ hero-2x.svg は
    * 誰も要求しない。これが無いと、上の試験の hero-2x.svg が本当に autofetch の仕業かを、走らなかった
    * ときの姿と比べて言えない。
@@ -464,7 +464,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
    * compile の段が空を断る版 (v0.2.0 まで) では、capture-ledger の error に "[compile] compile 400 …" が残って
    * state で落ちる。その文面をそのまま失敗の理由にする。
    */
-  it("スクリプトを空にしたクロールは、何も走らせずに成功する", async () => {
+  it("Capture scripts を空にしたクロールは、何も走らせずに成功する", async () => {
     await fetch(`${FIXTURES_HOST}/__reset`, { method: "POST" });
 
     const started = await fetch(`${WAGGLE}/api/crawls`, {
@@ -487,7 +487,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
       if (got["state"] !== "running") break;
     }
     expect(got["state"], String(got["error"])).toBe("succeeded");
-    // capture-ledger はスクリプトを空で固定した (省略なら capture-ledger の既定が入る)
+    // capture-ledger は capture scripts を空で固定した (省略なら capture-ledger の既定が入る)
     expect(got["scripts"]).toEqual([]);
 
     const counts = (await json(await fetch(`${FIXTURES_HOST}/__request-counts`))) as Record<
@@ -498,7 +498,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
     expect(counts["/assets/hero.svg"], "取り込みが届いていない").toBeGreaterThan(0);
     // **ここが本題。** autofetch が居ないので -2x は誰も要求しない。上の試験の hero-2x.svg が
     // autofetch の仕業である証拠は、この 0 と対にして初めて言える
-    expect(counts["/assets/hero-2x.svg"] ?? 0, "スクリプトが空なのに何かが走った").toBe(0);
+    expect(counts["/assets/hero-2x.svg"] ?? 0, "capture scripts が空なのに何かが走った").toBe(0);
   });
 
   /**
@@ -530,7 +530,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
     expect(got["state"], String(got["error"])).toBe("succeeded");
     const ids = (got["scripts"] as { id: string }[]).map((script) => script.id);
     // 既定は空ではない（空なら capture-ledger は 400 で断る）。その中に autofetch が居ない
-    expect(ids.length, "既定のスクリプトが走っていない").toBeGreaterThan(0);
+    expect(ids.length, "既定の capture scripts が走っていない").toBeGreaterThan(0);
     expect(
       ids,
       "既定に autofetch が入っている —— capture-ledger は capture-scripts v0.5.0 以降を取り込んだか",
@@ -542,20 +542,23 @@ describe("クロールが flow を通って索引まで終わる", () => {
     >;
     // control —— 取り込みは届いている
     expect(counts["/assets/hero.svg"], "取り込みが届いていない").toBeGreaterThan(0);
-    expect(counts["/assets/hero-2x.svg"] ?? 0, "既定のスクリプトの中で autofetch が走った").toBe(0);
+    expect(
+      counts["/assets/hero-2x.svg"] ?? 0,
+      "既定の capture scripts の中で autofetch が走った",
+    ).toBe(0);
   });
 
   /**
-   * **型が通らないスクリプトを登録すると、クロールは compile の段で落ちる。**
+   * **型が通らない capture script を登録すると、クロールは compile の段で落ちる。**
    *
-   * 登録済みのスクリプトは tag を経ずに CLI でも足せる。だから capture-scripts の CI が緑でも、走る前にもう 1 か所の
+   * 登録済みの capture scripts は tag を経ずに CLI でも足せる。だから capture-scripts の CI が緑でも、走る前にもう 1 か所の
    * 門番が要る —— flow の `compile` の段 (ts-compile-service)。ここではその門番が本当に段を落とし、
    * capture-ledger の行が failed で締められる (fail_crawl) ことを見る。落ちる理由に型エラーの code が載るのは、
    * Windmill の履歴を開かなくても capture-ledger だけで「なぜ落ちたか」が読めるようにするため。
    *
    * 壊れた 1 本は試験の最後に消す。残すと以後のクロールが全部ここで落ちる。
    */
-  it("型が通らないスクリプトを登録すると、クロールは compile の段で落ちる", async () => {
+  it("型が通らない capture script を登録すると、クロールは compile の段で落ちる", async () => {
     const ledgerDir = process.env["E2E_LEDGER_DIR"] ?? resolve(process.cwd(), "../capture-ledger");
     const broken = fileURLToPath(new URL("./fixtures/broken-script.txt", import.meta.url));
     const ledger = (...args: string[]): string =>
@@ -593,10 +596,10 @@ describe("クロールが flow を通って索引まで終わる", () => {
   });
 
   /**
-   * **その場の TS は、登録済みのスクリプトと同じ道でページの中まで届く。** capture-ledger はスクリプトとして登録せずに行の写しを作り
+   * **その場の TS は、登録済みの capture scripts と同じ道でページの中まで届く。** capture-ledger は capture scripts として登録せずに行の写しを作り
    * (`inline-<name>`・版 1)、flow は区別せずに変換して BrowserHive へ渡す。並びは頼んだとおり。
    */
-  it("その場の TS と登録済みのスクリプトを並べると、頼んだ順に写り、どちらもページの中で走る", async () => {
+  it("その場の TS と登録済みの capture scripts を並べると、頼んだ順に写り、どちらもページの中で走る", async () => {
     await resetFixtures();
     const run = randomUUID().slice(0, 8);
     const got = await finished(
@@ -690,7 +693,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
   });
 
   /**
-   * **型の通らないその場の TS は、compile の段でクロールごと落ちる。** 登録したスクリプトの broken の試験と違い、
+   * **型の通らないその場の TS は、compile の段でクロールごと落ちる。** 登録した capture scripts の broken の試験と違い、
    * CLI で登録して消す手間が無い —— その場の TS は行の写しにだけ在る。
    */
   it("型の通らないその場の TS は、compile の段でクロールごと落ちる", async () => {
@@ -780,7 +783,7 @@ describe("規則の並びで辿る", () => {
       maxDepth: 2,
       maxPages: 20,
       rules: RULES,
-      // 規則だけを見る。登録済みのスクリプトは走らせない (速く、何が登録されているかに左右されない)
+      // 規則だけを見る。登録済みの capture scripts は走らせない (速く、何が登録されているかに左右されない)
       scripts: [],
     });
     const crawl = await finished(crawlId);

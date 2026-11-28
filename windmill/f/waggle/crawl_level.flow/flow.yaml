@@ -54,7 +54,7 @@ value:
           robots_exemptions:
             type: javascript
             expr: flow_input.robots_exemptions
-    # **TS のスクリプトを JS にする。** capture-ledger が持つのは書いたままの TS (sha256 は TS のバイト列)。
+    # **TS の capture scripts を JS にする。** capture-ledger が持つのは書いたままの TS (sha256 は TS のバイト列)。
     # BrowserHive が評価するのは JS (sha256 は JS のバイト列)。その継ぎ目がこの段で、
     # 変換するのは ts-compile-service —— 型が通らなければ 422 でこの段が落ち、failure_module が
     # クロールを failed で締める。通らない TS を黙って走らせない。
@@ -102,7 +102,7 @@ value:
                 signing:
                   type: javascript
                   expr: flow_input.signing
-                # compile の段が返した、JS にしたスクリプト。flow_input.scripts (TS) を直接渡さない ——
+                # compile の段が返した、JS にした capture scripts。flow_input.scripts (TS) を直接渡さない ——
                 # 渡すと BrowserHive はページの中で TS を評価しようとして失敗する (試験が赤くなる)。
                 scripts:
                   type: javascript
@@ -322,7 +322,7 @@ schema:
       # 並びも capture-ledger が決める。BrowserHive は顔ぶれを持たないので、
       # ここが空なら本当にページの中では何も走らない。
       type: array
-      description: ページの中で走らせるスクリプト。capture-ledger が解決して必ず送る
+      description: ページの中で走らせる capture scripts。capture-ledger が解決して必ず送る
       items:
         type: object
         properties:
@@ -353,7 +353,7 @@ schema:
       # クロールごとの変数。capture-ledger がクロールの頼みから固定し、v0.67.0 から**必ず送る**
       # (無ければ {})。flow は運ぶだけで中身を見ない。BrowserHive が記録に残す。
       type: object
-      description: クロールごとの変数 (名前 → 値)。スクリプトが defineParams で読む。値は記録に残る
+      description: クロールごとの変数 (名前 → 値)。Capture scripts が defineParams で読む。値は記録に残る
       additionalProperties:
         type: string
     secrets:
@@ -361,11 +361,11 @@ schema:
       # 届き、crawl_host が getVariable で解いて BrowserHive にだけ渡す。flow の入力にも run の履歴にも
       # 値は現れない。BrowserHive (v29.0.0 から) は値を WARC でも既定で隠す (secret_archive に在る物だけ残す)。
       type: object
-      description: クロールごとのシークレット (名前 → Windmill の変数の path)。crawl_host が解き、スクリプトが __bh.secrets で読む。値は capture-ledger にも run の引数にも無く、BrowserHive WARC では既定で *** に置き換わる
+      description: クロールごとのシークレット (名前 → Windmill の変数の path)。crawl_host が解き、capture scripts が __bh.secrets で読む。値は capture-ledger にも run の引数にも無く、BrowserHive WARC では既定で *** に置き換わる
       additionalProperties:
         type: string
     secret_archive:
-      # 値を WARC に残すシークレット。capture-ledger がスクリプトの宣言 (archive: "keep") から組み、**必ず送る**
+      # 値を WARC に残すシークレット。capture-ledger が capture scripts の宣言 (archive: "keep") から組み、**必ず送る**
       # (無ければ {})。crawl_host は、解いたシークレットに在る名前だけを BrowserHive の secretArchive に載せる。
       type: object
       description: 値を WARC に残すシークレット (名前 → "keep")。無い名前の値は BrowserHive が *** に置き換える
@@ -453,7 +453,7 @@ schema:
     # 段の鍵が無いと、capture-ledger は段の報告を 400 で断る (CAPTURE-180)
     - level_key
     - frontier
-    # **形式と署名とスクリプトは必須。** 既定値は webhook 起動では埋まらないので、
+    # **形式と署名と capture scripts は必須。** 既定値は webhook 起動では埋まらないので、
     # 省略できる形にすると「渡し忘れ」が黙って別の形式で走ることになる。
     # scripts を落とすと、ページの中で何も走らないまま成功したアーカイブが出る。
     - capture_formats

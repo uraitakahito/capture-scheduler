@@ -10,7 +10,7 @@ pinned) and hands capture-scheduler **one level at a time**. The flow is
 ```
 plan_level           group by host, fetch robots.txt once per host under the capture's User-Agent
   ↓
-compile_scripts      type-check the catalog's TypeScript and turn it into JavaScript (ts-compile-service)
+compile_scripts      type-check the capture scripts' TypeScript and turn it into JavaScript (ts-compile-service)
   ↓
 for-each             parallel across hosts (parallelism = min(host_parallelism, BrowserHive endpoints))
   crawl_host           sequential within a host: finish → wait → next
@@ -24,11 +24,11 @@ index_level          ask capture-ledger to index what landed in the ledger
 
 `compile_scripts` is the one step that calls a service outside the stack's own
 repositories: [ts-compile-service](https://github.com/uraitakahito/ts-compile-service), which
-runs as the `ts-compile` service of this repo's compose. If a single script fails the type
+runs as the `ts-compile` service of this repo's compose. If a single capture script fails the type
 check, the service answers 422 and the step throws — the flow drops into `fail_crawl`
 and the crawl ends as `failed`, with the number of diagnostics and the first five in its reason.
 The reason is cut to the ledger's limit of 2,000 characters: above it the ledger refuses the
-report, and the crawl would stay `running` and block every crawl after it. A script that does
+report, and the crawl would stay `running` and block every crawl after it. A capture script that does
 not type-check never reaches a page.
 
 ## Level keys
@@ -258,9 +258,9 @@ checks the JavaScript's hash. The two hashes meet at that one step. `report_leve
 the JavaScript hash, with the compiler version and the host-types tag the service answered
 with, back to capture-ledger (`compiled` in the level report). The ledger writes them next to
 the TypeScript hash on the crawl, and refuses a later level that reports a different hash
-(409). An empty script list (`scripts: []` on the crawl) is a valid level too: the service answers
-200 with no scripts, the page runs nothing, and the report still carries `typescript` and
-`hostTypes`. A script written on the spot (an `inline` element of `scripts`) travels the same
+(409). An empty capture script list (`scripts: []` on the crawl) is a valid level too: the service answers
+200 with no capture scripts, the page runs nothing, and the report still carries `typescript` and
+`hostTypes`. A capture script written on the spot (an `inline` element of `scripts`) travels the same
 way: capture-ledger pins it on the crawl as `inline-<name>`, and the flow compiles and injects it
 like a registered one.
 
@@ -280,7 +280,7 @@ pnpm run windmill:capture-ledger-token   # ledger_client / waggle_api_url /
                                  # ts_compile_url
 ```
 
-`u/admin/ts_compile_url` is where `compile_scripts` sends the scripts (default
+`u/admin/ts_compile_url` is where `compile_scripts` sends the capture scripts (default
 `http://ts-compile.capture-scheduler:8080`, the `ts-compile` service of this repo's compose;
 override with `TS_COMPILE_URL`). `pnpm run doctor` checks that the worker can reach its
 `/healthz`.
@@ -356,7 +356,7 @@ BrowserHive refuses `recordRandom` without `captureFormats.wacz` (400), since th
 
 ## Per-crawl values — variables and secrets
 
-A script receives values that differ from crawl to crawl through two slots. A variable is declared and
+A capture script receives values that differ from crawl to crawl through two slots. A variable is declared and
 read with [capture-scripts](https://github.com/uraitakahito/capture-scripts)' `defineParams` (from
 v0.11.0). A secret is declared in the `params` of `catalog.json` and read through BrowserHive's host
 object as `__bh.secrets`. Both reach the page through the host object: in the JavaScript, `defineParams`
@@ -378,7 +378,7 @@ does not check arguments against the flow's schema by default (the ledger's `las
 `frontier` item has always reached `plan_level` without being in it), and nothing passes it on, so the values
 are hidden there too.
 
-**BrowserHive hides a secret's value in the WARC** (from v29.0.0): what a script sends and what the site
+**BrowserHive hides a secret's value in the WARC** (from v29.0.0): what a capture script sends and what the site
 sends back become `***`, unless `secretArchive` names the secret. `crawl_host` keeps a name in `secretArchive`
 only when it is in the `secrets` it built, because BrowserHive refuses a name that `secrets` lacks with a 400,
 and that would fail every capture of the crawl, not one page. The ledger already sends only the names it
@@ -395,7 +395,7 @@ new variable; it is spelled out anyway):
 pnpm run windmill:cli variable add '<value>' f/waggle_secrets/<name> --secret --description '<what the key is for>'
 ```
 
-- The name is the one the script declared (`^[a-z][a-z0-9_]*$`). The ledger builds the path, and
+- The name is the one the capture script declared (`^[a-z][a-z0-9_]*$`). The ledger builds the path, and
   `crawl_host` throws, naming the secret, on any path outside `f/waggle_secrets/`.
 - The folder `f/waggle_secrets` is owned by `windmill/f/waggle_secrets/folder.meta.yaml` and created by
   `windmill:push`. **A folder created through the API or the UI disappears on the next push** (`wmill sync
@@ -413,5 +413,5 @@ push` deletes remote folders that are absent locally). The variables inside are 
   BrowserHive's docs.
 
 A schedule's `request` has the shape of `POST /api/crawls`, so it takes `variables` too. It does not
-take secrets — the ledger binds the names a script declared to the Windmill variables, on every run, so a
+take secrets — the ledger binds the names a capture script declared to the Windmill variables, on every run, so a
 scheduled run and a hand-started crawl get the same values.

@@ -87,7 +87,7 @@ services:
       - windmill-db
     mem_limit: 2gb
 
-  # TS のスクリプトを型検査して JS にする変換サービス。flow の compile の段が
+  # TS の capture scripts を型検査して JS にする変換サービス。flow の compile の段が
   # 変数 u/admin/ts_compile_url (既定 http://ts-compile.capture-scheduler:8080) で呼ぶ。
   #
   # image は ts-compile-service の tag で ghcr.io に公開されている物 (arm64)。手元で建てるなら

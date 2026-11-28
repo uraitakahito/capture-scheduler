@@ -101,16 +101,16 @@ e2e のほうは capture-fixtures が禁じられたページを受け取った�
 
 ### ページの中で走るもの
 
-残りの多くは、クロールがページの中で走らせるスクリプトを見る。判定はやはり capture-fixtures の
+残りの多くは、クロールがページの中で走らせる capture scripts を見る。判定はやはり capture-fixtures の
 リクエストログで、query を含む URL ごとに全部の要求を数えている。
 
-- **登録済みのスクリプトは、頼んだときだけ走る。** 名指した autofetch が `/assets/hero-2x.svg` を
+- **登録済みの capture scripts は、頼んだときだけ走る。** 名指した autofetch が `/assets/hero-2x.svg` を
   取りに行く（1280px・DPR 1 のブラウザは自分では要求しない）。対照は同じページへの 2 本で、
   `scripts: []` を送っても、`scripts` を省いて capture-ledger の既定に任せても、誰も要求しない —— autofetch は
   既定に入らない（capture-scripts v0.5.0 から）。
-- **型の通らないスクリプトは、compile の段でクロールごと落ちる。** 診断の件数と最初の 5 件が、
+- **型の通らない capture script は、compile の段でクロールごと落ちる。** 診断の件数と最初の 5 件が、
   クロールの `error` に残る。
-  登録済みのスクリプト（capture-ledger の CLI で壊れたスクリプトを足して消す）と、その場の TS の両方で見る。
+  登録済みの capture scripts（capture-ledger の CLI で壊れた capture script を足して消す）と、その場の TS の両方で見る。
 - **その場の TS は、頼んだ順に走る。** `/plain-html?inline=<token>&state=<document.readyState>` を
   取りに行き、ログに印を残す。遷移の前に走れば `loading`、読み込みの後なら `complete`。
 - **同じその場の TS を `preload` で頼み直すと、遷移の前に走る。** 2 本とも同じ source なので、
@@ -142,16 +142,16 @@ e2e のほうは capture-fixtures が禁じられたページを受け取った�
   `secret_archive` が在り、`settings.secretArchive` に名前が在り、乱数の字が WARC に見つかる。flow が `secret_archive` を
   運び忘れると、この試験だけが赤くなる。
 - **宣言した required のシークレットが Windmill に無ければ、capture-ledger が 400 で名指し、クロールの行は立たない。**
-- **スクリプトの Zod が、厳しい CSP のページで動く**（`zod.e2e.test.ts`）。起点は capture-fixtures の `/csp/strict`
+- **Capture scripts の Zod が、厳しい CSP のページで動く**（`zod.e2e.test.ts`）。起点は capture-fixtures の `/csp/strict`
   （`script-src 'self'` で eval を禁じ、違反を `/csp/report` へ報告させる）。その場の TS が `z.object` を同期で定義し、
   `await` の後で `parse` して `/plain-html?zod=<印>` を取りに行く。印が届き、`/csp/report` は 0 回。
   対照は同じページで `await` の後に `new Function` を呼ぶ 1 本で、`/csp/report` が届く。対照も `await` の後なのは、
   `page.evaluate` の同期の間は CDP が eval を許し、CSP に当たらないから。
-- **BrowserHive が Zod を読むスクリプトの終わりを待つ。** `await` で 1.5 秒待つスクリプトの後で、ページのログの
+- **BrowserHive が Zod を読む capture script の終わりを待つ。** `await` で 1.5 秒待つ capture script の後で、ページのログの
   `script … finished after N ms` の N が 1,500 以上。関数で包んだ JS は完了値が Promise でなくなり、数 ms で終わった形になる。
 - **走った JS が記録に残る。** BrowserHive WACZ の `behaviors/custom.jsonl` の `source` に `// zod <版> (MIT)` が在り、
   `import` は無い。
-- **形が合わないときは成功のまま、項目が残る。** `safeParse` と `__bh.log.error` のスクリプトで、クロールは succeeded、
+- **形が合わないときは成功のまま、項目が残る。** `safeParse` と `__bh.log.error` の capture script で、クロールは succeeded、
   ページのログの error の行に項目の名前が在る。
 - **受けない `import` の形は、compile の段でクロールごと落ちる。** `import { z as zod }` で failed、`error` に `BH0003`。
 - **頁の JS が受け取った乱数は、頼んだときだけ記録する**（`random-record.e2e.test.ts`。BrowserHive v31.1.0 以上と

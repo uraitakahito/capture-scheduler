@@ -111,15 +111,15 @@ something it thinks it is watching and is not.
 
 ### What runs inside the page
 
-Most of the rest look at the scripts a crawl runs in the page, again from capture-fixtures' request
+Most of the rest look at the capture scripts a crawl runs in the page, again from capture-fixtures' request
 log, which counts every request by its full URL, query string included.
 
-- **Registered scripts run, and only when asked.** Named, autofetch requests
+- **Registered capture scripts run, and only when asked.** Named, autofetch requests
   `/assets/hero-2x.svg`, which a 1280px browser at DPR 1 never asks for itself. Two controls go to
   the same page: one sends `scripts: []`, the other no `scripts`, leaving the choice to the ledger's
   defaults, which leave out autofetch (from capture-scripts v0.5.0). Nobody requests it in either.
-- **A script that does not type-check fails the level at compile**, with the number of
-  diagnostics and the first five in the crawl's `error`: once through the ledger (its CLI adds and removes a broken script),
+- **A capture script that does not type-check fails the level at compile**, with the number of
+  diagnostics and the first five in the crawl's `error`: once through the ledger (its CLI adds and removes a broken capture script),
   once as an inline script.
 - **An inline script runs in the order it was asked for.** It fetches
   `/plain-html?inline=<token>&state=<document.readyState>`, which leaves a mark in the log:
@@ -128,7 +128,7 @@ log, which counts every request by its full URL, query string included.
   same source, so the second one hits ts-compile-service's cache. A cache that remembered whole
   answers handed back the first crawl's `behavior`, and the mark said `complete`; that is how
   ts-compile-service v0.2.2 and earlier behave, and this test is red against them.
-- **However many type errors a script has, the crawl closes as `failed` and blocks nothing.** The
+- **However many type errors a capture script has, the crawl closes as `failed` and blocks nothing.** The
   inline script raises hundreds of diagnostics. The test checks that `error` names the count and
   stays within the ledger's 2,000 characters, and that the next crawl is accepted. Up to v0.24.2
   the reason carried every diagnostic, the ledger refused it, and the crawl stayed `running`.
@@ -164,14 +164,14 @@ log, which counts every request by its full URL, query string included.
   test red.
 - **A required secret missing from Windmill is refused by the ledger with a 400 that names it, and
   no crawl row is created.**
-- **Zod in a script works on a page with a strict CSP** (`zod.e2e.test.ts`). The seed is
+- **Zod in a capture script works on a page with a strict CSP** (`zod.e2e.test.ts`). The seed is
   capture-fixtures' `/csp/strict`, whose `script-src 'self'` forbids eval and reports violations to
   `/csp/report`. An inline script defines a `z.object` synchronously, calls `parse` after an `await`,
   then fetches `/plain-html?zod=<mark>`. The mark arrives and `/csp/report` is hit 0 times. The control
-  is a script on the same page that calls `new Function` after an `await`, and its report does arrive.
+  is a capture script on the same page that calls `new Function` after an `await`, and its report does arrive.
   The control waits too because during the synchronous part of `page.evaluate`, CDP allows eval and
   the CSP is not consulted.
-- **BrowserHive waits for a script that reads Zod to finish.** After a script that awaits 1.5 seconds,
+- **BrowserHive waits for a capture script that reads Zod to finish.** After a capture script that awaits 1.5 seconds,
   N in the page log's `script … finished after N ms` is at least 1,500. JavaScript wrapped in a
   function loses the Promise as its completion value and looks finished within milliseconds.
 - **The JavaScript that ran stays on record.** The `source` in the BrowserHive WACZ's
