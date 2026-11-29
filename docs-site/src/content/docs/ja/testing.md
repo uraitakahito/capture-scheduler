@@ -172,8 +172,10 @@ e2e のほうは capture-fixtures が禁じられたページを受け取った�
   capture-ledger の頁の行に行の番号（`robotsExemptionId`）が残り、hub の WACZ に `browserhive:capture.robotsOverride` が在る。
 - **2 つの行を取り消した後のクロールは、また起点を見送る。**
 
-**試験が名乗る主体は、組織の admin である要がある**（capture-ledger で `pnpm run fga:grant admin <e2e の利用者の sub> acme`）。
-行の登録と取り消しは人の admin だけで、クロールの許可だけでは 403 になる。capture-ledger が JWT で名乗る経路で動いて
+**試験が名乗る主体は、組織の例外を編集できる要がある**。capture-ledger v0.122.0 から、行の登録と取り消しは権限管理の
+サービス authzdesk の `can_edit`（区分 `webcapture/acme/robots-exemptions`）で決まる。e2e の利用者の sub を組
+`webcapture/acme` の管理者にする（`authzdesk manager add webcapture/acme user:idp/<sub> --by <名>`）か、区分の編集を付ける。
+OpenFGA の `admin`（`fga:grant admin`）はもう効かず、無ければ 403 `no permission to edit robots exemptions` になる。capture-ledger が JWT で名乗る経路で動いて
 いることと、例外を知る capture-ledger と BrowserHive も要る。試験は作った行を取り消す。途中で落ちた回の行が次の登録を
 409 にしないよう、始める前に capture-fixtures のホストの効いている行も取り消す。
 
