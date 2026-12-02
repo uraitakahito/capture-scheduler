@@ -46,7 +46,9 @@ When you delete a script or flow, delete its lines in `wmill-lock.yaml` by hand 
 
 ### After regenerating a lock, check when each version was published
 
-This repo only uses dependency versions published more than 72 hours ago. Script imports carry no
+This repo only uses dependency versions published more than 72 hours ago. For the dependencies in
+`package.json`, pnpm enforces this through `minimumReleaseAge` (4320 minutes) in `pnpm-workspace.yaml`:
+install stops on a younger version. Script imports carry no
 version, so each `.script.lock` asks for its dependencies as `latest`, and `windmill:metadata` has the
 Windmill server resolve **whatever is newest at that moment** — a version younger than 72 hours can slip in
 silently. These locks never pass through a local pnpm install, so no pnpm setting protects them

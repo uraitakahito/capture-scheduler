@@ -42,7 +42,8 @@ script や flow を消したら、`wmill-lock.yaml` のその行も手で消す�
 
 ### lock を作り直したら、版の公開の時刻を見る
 
-この repo の依存は、公開から 72 時間を過ぎた版だけを使う。script の import は版を書かないので、
+この repo の依存は、公開から 72 時間を過ぎた版だけを使う。`package.json` の依存は、`pnpm-workspace.yaml` の
+`minimumReleaseAge`（4320 分）で pnpm が守らせる（満たない版は install が止まる）。script の import は版を書かないので、
 `.script.lock` は依存を `latest` で求め、`windmill:metadata` は Windmill の server に**その時の最新**を
 引かせる —— 72 時間に満たない版が黙って入りうる。この lock は手元の pnpm の install を通らないので、pnpm の
 設定では守れない（CAPTURE-507 では、作り直すと公開から数時間の windmill-client 1.895.0 が入る所だった）。
