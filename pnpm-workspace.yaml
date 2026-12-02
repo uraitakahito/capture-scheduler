@@ -20,16 +20,18 @@ allowBuilds:
   puppeteer: false
 
 # 公開から 72 時間 (4320 分) を過ぎた版だけを入れる。pnpm 11 の既定は 1440 (24 時間)
-# で、既定のままだと若い版を下の除外に自動で足して install を通してしまう (loose)。
-# 値を書くと minimumReleaseAgeStrict が既定で true になり、72 時間に満たない版は
-# 除外に無いかぎり install が止まる (CI では ERR_PNPM_NO_MATURE_MATCHING_VERSION)。
-# 既に lockfile にある版も install のたびに照らし直す (trustLockfile が false のため)。
+# で、既定のままだと若い版を minimumReleaseAgeExclude に自動で足して install を通して
+# しまう (loose)。値を書くと minimumReleaseAgeStrict が既定で true になり、72 時間に
+# 満たない版は install が止まる。止まり方は 2 つ:
+#   - 新しく解決する時 (pnpm add・lockfile の作り直し): ERR_PNPM_NO_MATURE_MATCHING_VERSION
+#   - lockfile に若い版がある時 (CI の --frozen-lockfile を含む): ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION
+# lockfile にある版も install のたびに照らし直す (trustLockfile が既定の false のため)。
+#
+# 除外 (minimumReleaseAgeExclude) は置かない。windmill-cli も 72 時間を過ぎた版へ上げる。
+# どうしても若い版が要る時だけ、版を名指して除外に足し、なぜ・いつ外すかを書くこと
+# (前の windmill-cli@1.806.0 の除外は、loose が自動で足した物で、strict の下では
+# 何も除いていなかったので消した。CAPTURE-516)。
 minimumReleaseAge: 4320
-
-# windmill-cli は server と同じ版を追う (ほぼ毎日出る)。新しさを理由に
-# 止められると、server の版を上げるたびに手が要る。
-minimumReleaseAgeExclude:
-  - windmill-cli@1.806.0
 
 # 既知の脆弱性を lockfile から除くための上書き。lockfile を進めない上書きは効かないので、
 # 足したら `pnpm why <pkg>` で版が動いたことを見ること。
