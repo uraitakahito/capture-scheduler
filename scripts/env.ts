@@ -107,6 +107,15 @@ export const CRAWL_FLOW_PATH = "f/waggle/crawl_level";
 export const HOST_TS_COMPILE = "http://127.0.0.1:28080";
 
 /**
+ * capture-ledger の API が接続を受けるコンテナのネットワーク (`CAPTURE_LEDGER_API_ALLOW_FROM`)。
+ * `0.0.0.0` で待つ API は同じ LAN の機械にも開くので (2026-12-02、CAPTURE-523)、この範囲の外の接続は
+ * capture-ledger が切る。**1 つの番地でなく /22 の範囲にする** —— worker の gateway は 192.168.64.1 と
+ * 65.1 の間で変わったことがある (`parseWorkerGateway`)。範囲の外に替わると段の報告が切られ、doctor が
+ * container→api を ✗ にする (`readContainerApi`)。
+ */
+export const CONTAINER_NETWORK = "192.168.64.0/22";
+
+/**
  * capture-ledger に渡す行。**`windmill:bootstrap` が引き渡しファイル (`.dev/capture-ledger.env`) に書き、
  * capture-ledger の `pnpm run connect` が向こうの `.env.local` に写す**。クイックスタートが同じ形で載せる
  * (一致は `check-doc-refs.ts` が見る)。
@@ -132,6 +141,9 @@ export const ledgerEnv = ({
   `CAPTURE_LEDGER_CRAWL_WEBHOOK_TOKEN=${token}`,
   // 段の報告はコンテナ (Windmill の worker) から来る。127.0.0.1 で待つ API には届かない。
   "CAPTURE_LEDGER_API_HOST=0.0.0.0",
+  // 0.0.0.0 は LAN の機械にも開く。届いてほしいのはコンテナだけなので、その範囲の外は切らせる。
+  // 無いと API は誰の接続でも通し、起動ログが warn で言うだけ (capture-ledger v0.124.0 以降)。
+  `CAPTURE_LEDGER_API_ALLOW_FROM=${CONTAINER_NETWORK}`,
   // flow が JWT で名乗る先 (CAPTURE_LEDGER_OIDC_ISSUER と CLIENT_IDS) は、ここでは渡さない ——
   // 値を決めるのは capture-ledger の idp:bootstrap (Floci のプールの ID が iss に入る)。
   // 型で落ちたクロールの誤りの取り直しと、直し方の検査 (capture-ledger v0.69.0 以降)。capture-ledger は host で動くので、
