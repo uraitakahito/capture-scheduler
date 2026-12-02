@@ -53,13 +53,13 @@ silently. These locks never pass through a local pnpm install, so no pnpm settin
 (in CAPTURE-507, regenerating would have pulled windmill-client 1.895.0, published hours earlier).
 After regenerating, check the following before you commit.
 
-1. List the lines whose version moved. The `packages` lines show name, version and integrity. `git add -N`
+1. List the lines whose version moved. The `packages` lines show name, version and integrity, under the heading of their lock file (`+++ b/…`). `git add -N`
    brings the lock of a new script (untracked) into the diff, and comparing with `HEAD` also shows changes
    you have already staged:
 
    ```sh
    git add -N windmill/f
-   git diff HEAD -U0 -- windmill/f | grep -E '^[-+] +"[^"]+": \["'
+   git diff HEAD -U0 -- windmill/f | grep -E '^(\+\+\+ |[-+] +"[^"]+": \[")'
    ```
 
 2. For each version on a `+` line, look up its publish time (UTC):

@@ -48,12 +48,12 @@ script や flow を消したら、`wmill-lock.yaml` のその行も手で消す�
 設定では守れない（CAPTURE-507 では、作り直すと公開から数時間の windmill-client 1.895.0 が入る所だった）。
 作り直したら、commit の前に次を見る。
 
-1. 版が動いた行を出す。`packages` の行が、名前・版・integrity で出る。`git add -N` で新しい script の
+1. 版が動いた行を出す。`packages` の行が、名前・版・integrity で、lock の file の見出し（`+++ b/…`）の下に出る。`git add -N` で新しい script の
    lock（未追跡）も差に入れ、`HEAD` と比べるので先に `git add` した変更も出る:
 
    ```sh
    git add -N windmill/f
-   git diff HEAD -U0 -- windmill/f | grep -E '^[-+] +"[^"]+": \["'
+   git diff HEAD -U0 -- windmill/f | grep -E '^(\+\+\+ |[-+] +"[^"]+": \[")'
    ```
 
 2. `+` の行の版ごとに、公開の時刻（UTC）を見る:
