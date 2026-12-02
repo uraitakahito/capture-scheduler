@@ -307,8 +307,9 @@ describe("クロールが flow を通って索引まで終わる", () => {
         typeof found["total"],
         `検索の答えの形が違う: ${JSON.stringify(found).slice(0, 200)}`,
       ).toBe("number");
-      linkHits = (found["hits"] as { url: string }[]).filter((hit) =>
-        hit.url.startsWith(`${FIXTURES}/links/`),
+      // 当たりの `url` は写しの urn (`urn:browserhive:snapshot:<stage>:<URL>`) で、撮った頁の URL は `sourceUrl`。
+      linkHits = (found["hits"] as { sourceUrl: string }[]).filter((hit) =>
+        hit.sourceUrl.startsWith(`${FIXTURES}/links/`),
       );
     }
     expect(linkHits.length, "検索が /links/ の頁に 1 件も当たらない").toBeGreaterThan(0);
