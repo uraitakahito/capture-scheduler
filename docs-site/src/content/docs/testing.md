@@ -89,11 +89,13 @@ The first one asserts five things:
    verdict comes from the _other end's_ request log, because the ledger can only
    say what it recorded.
 2. the crawl succeeded and captured at least one page
-3. after the last level's run has finished, `GET /api/search?q=hub` returns a hit from one of this
-   crawl's archives. The test waits for the run, not just for `succeeded`: the ledger marks the crawl
-   `succeeded` at the level report, before the flow's replay bundle and index steps run, so a search
-   right at `succeeded` can come before the indexing. Hits are narrowed to this crawl's archives, so an
-   earlier crawl of the same page does not pass the check
+3. after the last level's run has finished, that run (whose last module is the index step) made at least
+   one document (`pages`), every archive of this crawl is in the index (`pending` is 0 in
+   `POST /api/crawls/:id/index`), and `GET /api/search?q=hub` returns a hit on a `/links/` page. The test
+   waits for the run, not just for `succeeded`: the ledger marks the crawl `succeeded` at the level report,
+   before the flow's replay bundle and index steps run. It does not look for this crawl's documents among
+   the search hits, because the search returns only the top 50 (no paging, no filter), and once the same
+   pages have been crawled enough times their documents pass 50 and a new crawl's no longer makes the cut
 4. the ledger points at a replay bundle of the crawl (`replayBundle` in `GET /api/crawls/:id`): no
    `error`, a revision of 1 or more, the key `org/acme/crawls/<crawl>/r<revision>/replay.json`, and at least
    as many page rows as the crawl has archives. A green run does not show this — the replay bundle
