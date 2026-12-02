@@ -200,9 +200,12 @@ links to `/exempt/status/1`, `/exempt/status/2` and `/exempt/likes` (capture-fix
   (`robotsExemptionId`), and the hub's WACZ has `browserhive:capture.robotsOverride`.
 - **After both rows are revoked, the next crawl skips the seed again.**
 
-**The subject the test signs in as must be an admin of the organization** (`pnpm run fga:grant admin <the
-e2e user's sub> acme` in capture-ledger): only a human admin may register or revoke a row, and the crawl
-permission alone answers 403. capture-ledger must take its identity from JWTs, and the stack needs a
+**The subject the test signs in as must be allowed to edit the organization's exemptions.** From
+capture-ledger v0.122.0, registering and revoking a row is decided by the permission service authzdesk
+(`can_edit` on the area `webcapture/acme/robots-exemptions`): make the e2e user's sub a manager of the
+tenant `webcapture/acme` (`authzdesk manager add webcapture/acme user:idp/<sub> --by <name>`) or give it
+edit on the area. OpenFGA's `admin` (`fga:grant admin`) no longer grants this; without it the API answers
+403 `no permission to edit robots exemptions`. capture-ledger must take its identity from JWTs, and the stack needs a
 capture-ledger and a BrowserHive that know exemptions. The test revokes the rows it made; it also revokes
 any active row on the capture-fixtures host before it starts, so that a row left by a failed run does not
 turn the next registration into a 409.
