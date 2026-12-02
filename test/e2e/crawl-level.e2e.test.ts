@@ -273,19 +273,37 @@ describe("クロールが flow を通って索引まで終わる", () => {
         .map((archive) => archive.id),
     );
     expect(crawlArchives.size, "この回の取り込みが capture-ledger の一覧に無い").toBeGreaterThan(0);
-    let ourHits: unknown[] = [];
-    for (let i = 0; i < 8 && ourHits.length === 0; i++) {
+    // **この回のアーカイブが索引に載ったかは、検索の当たりでは見ない。** 検索は `q` だけを取り、上の 50 件しか
+    // 返さない (ページ送りも絞りも無い)。頁の本文は回ごとに同じなので、回を重ねると「hub」の当たりが 50 を超え、
+    // 新しい回の文書が上の 50 件に入らなくなる (2026-12-02 に 168 件で踏んだ。CAPTURE-507)。
+    // 代わりに、索引の段と同じ `POST /api/crawls/:id/index` を引く —— まだ索引に載っていないこのクロールの
+    // アーカイブを数えて返すので、flow の索引の段が載せ終えていれば `pending` は 0。何度引いても同じ答えで、
+    // 載せ残しが在れば (ここで載せはするが) `pending` に出るので、試験は落ちる。
+    const reindexed = await fetch(`${WAGGLE}/api/crawls/${crawlId}/index`, {
+      method: "POST",
+      headers: auth(),
+    });
+    const reindexedBody = await reindexed.text();
+    expect(reindexed.status, reindexedBody).toBe(202);
+    expect(
+      (JSON.parse(reindexedBody) as Record<string, unknown>)["pending"],
+      `この回のクロールに、索引の段が載せ残したアーカイブが在る: ${reindexedBody}`,
+    ).toBe(0);
+    // 検索そのものが答え、見てよい当たりを返すこと (前の回のアーカイブでもよい)。
+    // 見てよいかの権限は capture-ledger が 5 秒ごとに OpenFGA へ書くので、当たるまで少し引き直す。
+    let linkHits: unknown[] = [];
+    for (let i = 0; i < 8 && linkHits.length === 0; i++) {
       if (i > 0) await new Promise((resolve) => setTimeout(resolve, 2000));
       const found = await json(await fetch(`${WAGGLE}/api/search?q=hub`, { headers: auth() }));
       expect(
         typeof found["total"],
         `検索の答えの形が違う: ${JSON.stringify(found).slice(0, 200)}`,
       ).toBe("number");
-      ourHits = (found["hits"] as { archiveId: string }[]).filter((hit) =>
-        crawlArchives.has(hit.archiveId),
+      linkHits = (found["hits"] as { url: string }[]).filter((hit) =>
+        hit.url.startsWith(`${FIXTURES}/links/`),
       );
     }
-    expect(ourHits.length, "この回のクロールのアーカイブが索引に載っていない").toBeGreaterThan(0);
+    expect(linkHits.length, "検索が /links/ の頁に 1 件も当たらない").toBeGreaterThan(0);
 
     // ── ③ 合本が書かれたか ──────────────────────────────────────────
     // **run が緑でも、合本が書けたとは限らない。** 合本の段は capture-ledger が 200 で返す失敗 (保管庫に書けない・
@@ -562,7 +580,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
     const ledgerDir = process.env["E2E_LEDGER_DIR"] ?? resolve(process.cwd(), "../capture-ledger");
     const broken = fileURLToPath(new URL("./fixtures/broken-script.txt", import.meta.url));
     const ledger = (...args: string[]): string =>
-      execFileSync("pnpm", ["run", "--silent", "scripts", ...args], {
+      execFileSync("pnpm", ["run", "--silent", "capture-scripts", ...args], {
         cwd: ledgerDir,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
