@@ -132,6 +132,9 @@ describe("readContainerApi", () => {
       expect(need(verdict)).toMatch(/API が切った/);
       expect(need(verdict)).toMatch(/CAPTURE_LEDGER_API_ALLOW_FROM の範囲の外/);
       expect(need(verdict)).not.toMatch(/127\.0\.0\.1 で待っている/);
+      // .env.local を直させない (次の connect で戻る)。直すのは引き渡しの元
+      expect(need(verdict)).toMatch(/CONTAINER_NETWORK \(scripts\/env\.ts\)/);
+      expect(need(verdict)).not.toMatch(/\.env\.local/);
     },
   );
 
