@@ -243,6 +243,9 @@ contexts:
   - **editor**: the registration form and 取り消す appear.
   - **Both revoked**: back to no permission, and authzdesk's recent changes show the four rows.
 - The manager's screen shows the link to authzdesk's area page (CAPTURE-522); the checker's never does.
+- In every state the band at the top (`#trouble`) stays hidden. The checker cannot start crawls, so capture-ledger
+  answers its capture scripts list with 404 `not found`; capture-workbench shows that as "no permission" in the
+  list, not as a failure in the band.
 
 The words are not copied into the test: it reads them from capture-workbench's `/i18n/ja.json` by key.
 
