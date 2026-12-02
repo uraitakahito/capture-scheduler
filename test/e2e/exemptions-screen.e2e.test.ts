@@ -194,7 +194,7 @@ interface Shape {
   manage: { text: string; href: string }[];
   /**
    * どの画面にも出る上の帯（引き直しが落ちた時の 1 行）。確かめ役はクロールを始められず、capture-ledger は capture scripts の
-   * 一覧に 404 を返すが、それは帯に出さない（CAPTURE-521 brief-5 で直した capture-workbench から）
+   * 一覧に 200 の空（v0.124.0 までは 404）を返すが、それは帯に出さない（CAPTURE-521 brief-5 で直した capture-workbench から）
    */
   trouble: string | null;
 }
@@ -391,6 +391,32 @@ describe("例外の画面が、authzdesk の付け外しのとおりに形を変
 
   it("権限無し: タブが出ず、/exemptions は断りの 1 行だけ", async () => {
     await expectShape(checkerScreen, NONE(), "権限無し");
+  });
+
+  it("権限無し: Capture scripts の画面は「見る権限が無い」と言い、「登録が無い」も帯も出さない（CAPTURE-524）", async () => {
+    // 見分けは capture-workbench が /api/me の canSubmit でする（capture-ledger の一覧は、何も無い時と同じ 200 の空）
+    await checkerScreen.goto(`${WORKBENCH}/capture-scripts?lang=ja`, { waitUntil: "networkidle0" });
+    const want = { denied: true, empty: false, trouble: null };
+    const look = () =>
+      checkerScreen.evaluate((denied) => {
+        const seen = (el: Element | null): el is HTMLElement =>
+          el instanceof HTMLElement && el.checkVisibility();
+        const trouble = document.getElementById("trouble");
+        return {
+          denied: [...document.querySelectorAll("#reading-list span")].some(
+            (span) => span.textContent?.trim() === denied,
+          ),
+          empty: seen(document.getElementById("scripts-empty")),
+          trouble: seen(trouble) ? (trouble.textContent ?? "").trim() : null,
+        };
+      }, t("scripts.list.denied"));
+    const until = Date.now() + 15_000;
+    let got = await look();
+    while (JSON.stringify(got) !== JSON.stringify(want) && Date.now() < until) {
+      await new Promise((r) => setTimeout(r, 250));
+      got = await look();
+    }
+    expect(got, "権限無し: Capture scripts の画面の形").toEqual(want);
   });
 
   it("閲覧を付けると: 表は見え、登録の欄の代わりに注の 1 行、「取り消す」は出ない", async () => {

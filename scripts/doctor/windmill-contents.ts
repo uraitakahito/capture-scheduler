@@ -166,8 +166,9 @@ export const VARIABLES = [
  * 無い行（v0.64.0 より前の capture-ledger は、有効な物だけを載せていた）は既定に数える。頼む前に言えるのは
  * ここまで —— 対象サイトのある物しか登録されていなければ、起点しだいで既定が空になる。
  *
- * 404 は「許可が無い」—— エンドポイントそのものは webhook の設定に依らず出るので、
- * 在るかどうかではなく can_submit を疑う先になる。
+ * 404 は、v0.124.0 までの capture-ledger の「許可が無い」—— エンドポイントそのものは webhook の設定に依らず出るので、
+ * 在るかどうかではなく can_submit を疑う先になる。今の capture-ledger は、許可が無い者に登録が無い時と同じ 200 の空を
+ * 返す（CAPTURE-524）が、doctor はこれを can_submit の ✓ の後にしか訊かない（`needs: ["can_submit"]`）ので、空は登録が無い。
  */
 export const readCatalog = (answer: Answer): Verdict => {
   if (answer.status === 404) {
