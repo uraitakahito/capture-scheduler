@@ -184,7 +184,7 @@ beforeAll(async () => {
 });
 
 describe("クロールが flow を通って索引まで終わる", () => {
-  it("robots が禁じたページに触れず、取り込み、合本に入り、検索に出る", async () => {
+  it("robots が禁じたページに触れず、取り込み、合本に入り、索引に載り、検索が答える", async () => {
     // capture-fixtures のリクエストログを白紙に戻す。ここから先に届いたものだけを見る。
     await fetch(`${FIXTURES_HOST}/__reset`, { method: "POST" });
 
@@ -260,8 +260,16 @@ describe("クロールが flow を通って索引まで終わる", () => {
       lastRun["success"],
       `最後の段の run が失敗した: ${JSON.stringify(lastRun["result"])}`,
     ).toBe(true);
-    // 当たりは、この回のクロールのアーカイブに絞る —— 前の回に /links/hub を撮っていれば、それにも当たる。
-    // 見てよいかの権限は capture-ledger が 5 秒ごとに OpenFGA へ書くので、当たるまで少し引き直す。
+    // flow の最後の module は索引の段 (index_level) なので、run の答えはその `{ pending, indexed, failed, pages }`。
+    // **この回の文書が索引にできたことは、ここで見る。** capture-ledger は WACZ や pages.jsonl が無いアーカイブも
+    // 「載せた」(indexed_at を立てる・文書は 0 件) にするので、下の pending が 0 でも文書ができたとは言えない。
+    // 最後の段は /links/leaf/* を取り込むので、文書は 1 件以上できる。
+    const indexStep = lastRun["result"] as Record<string, unknown> | null | undefined;
+    expect(
+      Number(indexStep?.["pages"]),
+      `最後の段の索引に文書が 1 件もできていない: ${JSON.stringify(indexStep)}`,
+    ).toBeGreaterThan(0);
+    // この回の取り込みが一覧に出る (見てよい物になった) こと。③ で合本の行の数と比べるのにも使う。
     const listedForSearch = await json(await fetch(`${WAGGLE}/api/archives`, { headers: auth() }));
     const crawlArchives = new Set(
       (listedForSearch["archives"] as { id: string; sourceUrl: string; capturedAt: string }[])

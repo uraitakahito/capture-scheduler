@@ -82,8 +82,8 @@ robots.txt が頁と同じ字で届くことも見る。
    ページで、判定は**相手のリクエストログ**から採る —— capture-ledger は「記録したこと」しか
    言わない。
 2. クロールが成功し、1 ページ以上取り込んでいること
-3. 最後の段の run が終わった後に、このクロールのアーカイブがみな索引に載っていること（`POST /api/crawls/:id/index`
-   の `pending` が 0）と、`GET /api/search?q=hub` が `/links/` の頁に当たること。succeeded を待つだけでなく run の
+3. 最後の段の run が終わった後に、その run（最後の module は索引の段）が文書を 1 件以上作ったこと（`pages`）、このクロールの
+   アーカイブがみな索引に載っていること（`POST /api/crawls/:id/index` の `pending` が 0）と、`GET /api/search?q=hub` が `/links/` の頁に当たること。succeeded を待つだけでなく run の
    終わりを待つ —— capture-ledger は段の報告の時点でクロールを succeeded にし、flow の合本の段と索引の段はその後に
    走る。このクロールの文書を検索の当たりで探さないのは、検索が上の 50 件しか返さず（ページ送りも絞りも無い）、
    回を重ねると同じ頁の文書が 50 を超えて、新しい回が入らなくなるため

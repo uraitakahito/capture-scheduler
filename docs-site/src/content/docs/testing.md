@@ -89,8 +89,9 @@ The first one asserts five things:
    verdict comes from the _other end's_ request log, because the ledger can only
    say what it recorded.
 2. the crawl succeeded and captured at least one page
-3. after the last level's run has finished, every archive of this crawl is in the index (`pending` is 0
-   in `POST /api/crawls/:id/index`), and `GET /api/search?q=hub` returns a hit on a `/links/` page. The test
+3. after the last level's run has finished, that run (whose last module is the index step) made at least
+   one document (`pages`), every archive of this crawl is in the index (`pending` is 0 in
+   `POST /api/crawls/:id/index`), and `GET /api/search?q=hub` returns a hit on a `/links/` page. The test
    waits for the run, not just for `succeeded`: the ledger marks the crawl `succeeded` at the level report,
    before the flow's replay bundle and index steps run. It does not look for this crawl's documents among
    the search hits, because the search returns only the top 50 (no paging, no filter), and once the same
