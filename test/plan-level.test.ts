@@ -343,6 +343,25 @@ describe("ホストで束ねる", () => {
  * **判じるのはここ 1 か所**なので、ここで言い切る: 外すのは robots.txt が断った頁だけ・範囲と深さ・残りの枚数・
  * 名乗り・間隔の下限・壊れた行は当てない。行を選ぶ側 (組織・期限・取り消し) は capture-ledger の試験が見る。
  */
+// robots-parser 3.1 で変わった、site の robots.txt の読み方（3.0.1 では逆の答え。CAPTURE-507）。
+describe("robots.txt の読み方（robots-parser 3.1）", () => {
+  it("生の [ の規則は、%5B の URL を断らない（予約された字の %XX は戻さない。3.0.1 は断った）", async () => {
+    robotsServing("User-agent: *\nDisallow: /x[\n");
+    const raw = "http://m:8080/x[y";
+    const encoded = "http://m:8080/x%5By";
+    const got = await main([at(raw), at(encoded)], 0, true, null, "", 1, null);
+    expect(got.skipped).toEqual([{ url: raw, reason: "robots" }]);
+    expect(got.groups.flatMap((g) => g.urls)).toEqual([encoded]);
+  });
+
+  it("Crawl-delay は群を切らない（続く User-agent も同じ群に入り、その Disallow が BrowserHive にも効く）", async () => {
+    robotsServing("User-agent: BrowserHive\nCrawl-delay: 1\nUser-agent: Other\nDisallow: /a\n");
+    const url = "http://m:8080/a";
+    const got = await main([at(url)], 0, true, null, "BrowserHive/1.0", 1, null);
+    expect(got.skipped).toEqual([{ url, reason: "robots" }]);
+  });
+});
+
 describe("robots.txt の例外", () => {
   /** capture-fixtures の場面と同じ形: `/exempt/` の下を全部断る。Crawl-delay は無い。 */
   const EXEMPT = "User-agent: *\nDisallow: /exempt/\n";
@@ -416,6 +435,24 @@ describe("robots.txt の例外", () => {
 
     expect(got.overridden).toEqual([{ url: HUB, exemptionId: "7" }]);
     expect(got.skipped).toEqual([{ url: `${HUB}/more`, reason: "robots" }]);
+  });
+
+  // robots-parser 3.1 で変わった読み方を押さえる（3.0.1 では逆の答え。CAPTURE-507）。
+  // 版を上げて当たりが変われば、ここが知らせる。
+  it("型の ~ は、URL の %7E にも当たる（RFC 9309 のとおり、符号化しない字の %XX を戻して比べる）", async () => {
+    robotsServing(EXEMPT);
+    const url = "http://m:8080/exempt/%7Euser";
+    const got = await plan([url], 1, [row({ pathPattern: "/exempt/~user" })]);
+    expect(got.overridden).toEqual([{ url, exemptionId: "7" }]);
+  });
+
+  it("型の生の [ は、同じ字の URL に当たり、%5B の URL には当たらない（予約された字の %XX は戻さない）", async () => {
+    robotsServing(EXEMPT);
+    const raw = "http://m:8080/exempt/x[y";
+    const encoded = "http://m:8080/exempt/x%5By";
+    const got = await plan([raw, encoded], 1, [row({ pathPattern: "/exempt/x[y" })]);
+    expect(got.overridden).toEqual([{ url: raw, exemptionId: "7" }]);
+    expect(got.skipped).toEqual([{ url: encoded, reason: "robots" }]);
   });
 
   it("https のホストでも型が当たる（型を読ませる base の origin を、候補と揃えている）", async () => {
