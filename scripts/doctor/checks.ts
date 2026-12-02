@@ -673,7 +673,8 @@ export const CHECKS: readonly (Check & { e2eOnly?: true })[] = [
     name: "capture scripts",
     section: SECTIONS.grant,
     where: `flow のトークンで GET ${API}/api/capture-scripts (走らせるものが在るか)`,
-    // can_submit の後。許可が無ければ 404 しか返らないので、先に訊いても何も分からない。
+    // can_submit の後。許可が無ければ登録が無い時と同じ 200 の空（v0.124.0 までは 404）が返るので、先に can_submit を
+    // 見ないと、空を「登録が無い」と読み違える。
     needs: ["can_submit"],
     probe: catalogFilled,
   },

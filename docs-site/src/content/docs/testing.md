@@ -238,14 +238,17 @@ contexts:
   the test presses its buttons.
 - **The checker** is `exemptions-check` (`E2E_EXEMPTIONS_USER`), a member of the IdP group `acme` who is not a
   manager. The test looks at the checker's screen:
-  - **No permission**: no tab, and `/exemptions` says only that the user may not see it.
+  - **No permission**: no tab, and `/exemptions` says only that the user may not see it. The Capture scripts
+    screen (`/capture-scripts`) says the user may not see capture scripts, and does not say that none are
+    registered (CAPTURE-524).
   - **viewer**: the table is shown, a note replaces the registration form, and no row offers 取り消す (revoke).
   - **editor**: the registration form and 取り消す appear.
   - **Both revoked**: back to no permission, and authzdesk's recent changes show the four rows.
 - The manager's screen shows the link to authzdesk's area page (CAPTURE-522); the checker's never does.
 - In every state the band at the top (`#trouble`) stays hidden. The checker cannot start crawls, so capture-ledger
-  answers its capture scripts list with 404 `not found`; capture-workbench shows that as "no permission" in the
-  list, not as a failure in the band.
+  answers its capture scripts list as if none were registered (an empty 200; 404 `not found` up to v0.124.0).
+  capture-workbench tells "no permission" from `canSubmit` in `/api/me`, and shows it in the list, not as a
+  failure in the band.
 
 The words are not copied into the test: it reads them from capture-workbench's `/i18n/ja.json` by key.
 
