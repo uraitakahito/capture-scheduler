@@ -22,9 +22,26 @@ export const launchChrome = async (): Promise<Browser> => {
 
 /**
  * cookie を分けた窓で、`start` (サインインの入口) から Floci の Sign in の form を埋めてサインインする。
- * 戻り先が `back` の origin になるまで待つ。合言葉が通らなければ、そのことを言って落ちる。
+ * 入口の origin に戻るのを待ち、`signedIn` (サインインした時だけ在る物) で確かめる。合言葉が通らなければ、
+ * そのことを言って落ちる。
  */
 export const signIn = async (
+  context: BrowserContext,
+  start: string,
+  username: string,
+  password: string,
+  signedIn: (page: Page, username: string) => Promise<boolean>,
+): Promise<Page> => {
+  const page = await reachBack(context, start, username, password);
+  if (!(await signedIn(page, username))) {
+    throw new Error(
+      `${username} で ${new URL(start).origin} に戻ったが、サインインした印が無い (${page.url()})`,
+    );
+  }
+  return page;
+};
+
+const reachBack = async (
   context: BrowserContext,
   start: string,
   username: string,

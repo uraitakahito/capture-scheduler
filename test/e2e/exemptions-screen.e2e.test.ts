@@ -80,6 +80,17 @@ const reachable = async (url: string, what: string): Promise<void> => {
   expect(res.status, `${what}（${url}）が 200 を返さない`).toBe(200);
 };
 
+// ── サインインできたかの印 ─────────────────────────────────────────
+
+/** authzdesk の頁の上に、サインインした人の名が出ている。 */
+const deskSignedIn = async (page: Page, username: string): Promise<boolean> =>
+  (await page.$eval("header .who", (el) => el.textContent?.trim()).catch(() => undefined)) ===
+  username;
+
+/** workbench の `/api/me` が 200 を返す（サインインしていなければ 401）。 */
+const workbenchSignedIn = async (page: Page): Promise<boolean> =>
+  page.evaluate(async () => (await fetch("/api/me")).status === 200);
+
 // ── authzdesk の区分の画面 ─────────────────────────────────────────
 
 const openArea = async (): Promise<void> => {
@@ -120,14 +131,30 @@ const submitAndWait = async (form: string): Promise<void> => {
   ]);
 };
 
-/** 「人を足す」の form で、確かめ役に関係を付ける。 */
+const ADD = 'form.add[action="/grant"]:has(select[name="subject"])';
+
+/**
+ * 「人を足す」の人の一覧に、確かめ役が居るか。一覧は組の群の人だけで、空の選択肢が無い（いつも 1 人が選ばれている）ので、
+ * 居ないまま押すと、名前の順で先頭の人（acme では AI のクロールの主体）に付いてしまう。
+ */
+const checkerListed = async (): Promise<boolean> =>
+  desk.$$eval(
+    `${ADD} select[name="subject"] option`,
+    (options, want) => options.some((o) => (o as HTMLOptionElement).value === want),
+    `user:idp/${checkerSub}`,
+  );
+
+/** 「人を足す」の form で、確かめ役に関係を付ける。選べた値が確かめ役と関係でなければ、押さずに落ちる。 */
 const grant = async (relation: Relation): Promise<void> => {
   await openArea();
-  const form = 'form.add[action="/grant"]:has(select[name="subject"])';
-  await desk.select(`${form} select[name="subject"]`, `user:idp/${checkerSub}`);
-  await desk.select(`${form} select[name="relation"]`, relation);
+  const subject = await desk.select(`${ADD} select[name="subject"]`, `user:idp/${checkerSub}`);
+  const chosen = await desk.select(`${ADD} select[name="relation"]`, relation);
+  expect(
+    [subject, chosen],
+    `authzdesk の「人を足す」で ${CHECKER} を選べない —— ${CHECKER} が群 ${ORG} に居るか（押していない）`,
+  ).toEqual([[`user:idp/${checkerSub}`], [relation]]);
   granted.add(relation);
-  await submitAndWait(form);
+  await submitAndWait(ADD);
   await openArea();
   expect(
     await relationsOfChecker(),
@@ -243,7 +270,7 @@ const addRow = async (): Promise<string> => {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       orgId: ORG,
-      host: "exemptions-screen.e2e.invalid",
+      host: ROW_HOST,
       pathPattern: "/screen-check$",
       scope: "seeds",
       userAgent: "BrowserHive/e2e (+https://site.test/exemptions-screen-e2e)",
@@ -256,9 +283,27 @@ const addRow = async (): Promise<string> => {
   return String((JSON.parse(text) as { id: string }).id);
 };
 
+/** 行のホスト。この試験だけの名で、取り込みには使わない。 */
+const ROW_HOST = "exemptions-screen.e2e.invalid";
+
 const revokeRow = async (id: string): Promise<void> => {
   const res = await ledger(`/api/robots-exemptions/${id}/revoke`, { method: "POST" });
   expect(res.status, `例外の行 #${id} を取り消せない: ${await res.text()}`).toBe(200);
+};
+
+/**
+ * 前の回が残した、この試験のホストの効いている行を取り消す（殺された回・後始末が落ちた回）。残っていると、同じ組・ホスト・
+ * path の型の行が効いているので、次の行が 409 になる。ホストはこの試験だけの名なので、ほかの行には当たらない。
+ */
+const revokeLeftRows = async (): Promise<void> => {
+  const res = await ledger("/api/robots-exemptions");
+  expect(res.status, `例外の行を読めない: ${await res.clone().text()}`).toBe(200);
+  const { exemptions } = (await res.json()) as {
+    exemptions: { id: string; host: string; state: string }[];
+  };
+  for (const row of exemptions) {
+    if (row.host === ROW_HOST && row.state === "active") await revokeRow(row.id);
+  }
 };
 
 // ── 試験 ───────────────────────────────────────────────────────────
@@ -277,25 +322,53 @@ describe("例外の画面が、authzdesk の付け外しのとおりに形を変
     browser = await launchChrome();
     const manager = await browser.createBrowserContext();
     const checker = await browser.createBrowserContext();
-    desk = await signIn(manager, `${AUTHZDESK}/auth/login`, SUBJECT, managerPassword);
-    managerScreen = await signIn(manager, `${WORKBENCH}/login`, SUBJECT, managerPassword);
-    checkerScreen = await signIn(checker, `${WORKBENCH}/login`, CHECKER, checkerPassword);
+    desk = await signIn(manager, `${AUTHZDESK}/auth/login`, SUBJECT, managerPassword, deskSignedIn);
+    managerScreen = await signIn(
+      manager,
+      `${WORKBENCH}/login`,
+      SUBJECT,
+      managerPassword,
+      workbenchSignedIn,
+    );
+    checkerScreen = await signIn(
+      checker,
+      `${WORKBENCH}/login`,
+      CHECKER,
+      checkerPassword,
+      workbenchSignedIn,
+    );
 
     // 前の確かめ: 付いていれば、誰かが付けた物。触らずに止める
     await openArea();
     expect(
       await relationsOfChecker(),
-      `${CHECKER} に、もう閲覧か編集が付いている（試験の外で付けた物なので、触らずに止める。authzdesk の ${AREA_PAGE} を見る）`,
+      `${CHECKER} に、もう閲覧か編集が付いている（試験の外で付けた物なので、触らずに止める。前の回を途中で殺した時も` +
+        `こうなる。authzdesk の ${AREA_PAGE} で外してから流し直す）`,
     ).toEqual([]);
+    expect(
+      await checkerListed(),
+      `authzdesk の「人を足す」の一覧に ${CHECKER} が居ない —— 群 ${ORG} に居るか（何も押していない）`,
+    ).toBe(true);
     topBefore = (await logRows())[0]?.join("\t");
+    await revokeLeftRows();
     rowId = await addRow();
   }, 120_000);
 
   afterAll(async () => {
     const failures: string[] = [];
-    // 付けた分だけ外す（編集から）。前の確かめで止まった時は granted が空なので何もしない
+    // 付けた（付けようとした）分のうち、今付いている物だけを外す（編集から）。前の確かめで止まった時は granted が空なので
+    // 何もしない。押す前に落ちた関係は付いていないので、外しに行かない
+    const now =
+      granted.size === 0
+        ? []
+        : await openArea()
+            .then(relationsOfChecker)
+            .catch((err: unknown) => {
+              failures.push(`authzdesk の区分の画面を読めない: ${String(err)}`);
+              return [...granted];
+            });
     for (const relation of ["editor", "viewer"] as const) {
-      if (!granted.has(relation)) continue;
+      if (!granted.has(relation) || !now.includes(relation)) continue;
       await revoke(relation).catch((err: unknown) =>
         failures.push(`${relation} を外せない: ${String(err)}`),
       );

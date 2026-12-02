@@ -27,7 +27,9 @@ ledger's CLI runs there too, so they assume a capture-ledger checkout at `../cap
 running from a git worktree, pass `E2E_LEDGER_DIR=<capture-ledger checkout>` (without it the tests fail
 with `spawnSync pnpm ENOENT`). doctor's check reads `CAPTURE_LEDGER_DIR` for the same place.
 
-The screen test (`exemptions-screen.e2e.test.ts`, [below](#the-exemptions-screen-follows-authzdesk)) adds
+`pnpm run test:e2e` also runs the screen test (`exemptions-screen.e2e.test.ts`,
+[below](#the-exemptions-screen-follows-authzdesk)): it needs Chrome installed once, capture-workbench and
+authzdesk, and it sets new passwords for `e2e` and `exemptions-check` on every run. It adds
 `E2E_WORKBENCH_URL` (default `http://127.0.0.1:7080`), `E2E_AUTHZDESK_URL` (default `http://127.0.0.1:8805`),
 `E2E_EXEMPTIONS_USER` (default `exemptions-check`), `E2E_IDP_URL` (default `http://127.0.0.1:4566`) and
 `E2E_IDP_POOL` (default: the only user pool Floci has).
@@ -252,8 +254,12 @@ This is what capture-ledger's `idp:token` already does for `e2e`. So a password 
 not read capture-ledger's `.dev/idp.env`.
 
 **It leaves nothing behind.** Before it changes anything, it checks that the checker has neither relation;
-if it has one, someone granted it outside the test, and the test stops without touching it. Afterwards it
-revokes only what it granted, and revokes the one exemption row it added (on the host
+if it has one, someone granted it outside the test (or a run was killed halfway), and the test stops without
+touching it — revoke it on authzdesk's area page and run again. It also checks that the checker is listed in
+authzdesk's "add a person" form before pressing anything: that list always has someone selected, so pressing
+without the checker in it would grant the first person instead. Before adding its exemption row, it revokes any
+row a killed run left on its own host. Afterwards it
+revokes only what it granted and is still granted, and revokes the one exemption row it added (on the host
 `exemptions-screen.e2e.invalid`, never crawled — 取り消す is shown only on an active row). This also runs
 when a test fails.
 
