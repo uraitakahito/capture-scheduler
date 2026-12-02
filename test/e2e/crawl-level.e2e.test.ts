@@ -281,12 +281,39 @@ describe("クロールが flow を通って索引まで終わる", () => {
         .map((archive) => archive.id),
     );
     expect(crawlArchives.size, "この回の取り込みが capture-ledger の一覧に無い").toBeGreaterThan(0);
-    // **この回のアーカイブが索引に載ったかは、検索の当たりでは見ない。** 検索は `q` だけを取り、上の 50 件しか
-    // 返さない (ページ送りも絞りも無い)。頁の本文は回ごとに同じなので、回を重ねると「hub」の当たりが 50 を超え、
-    // 新しい回の文書が上の 50 件に入らなくなる (2026-12-02 に 168 件で踏んだ。CAPTURE-507)。
-    // 代わりに、索引の段と同じ `POST /api/crawls/:id/index` を引く —— まだ索引に載っていないこのクロールの
-    // アーカイブを数えて返すので、flow の索引の段が載せ終えていれば `pending` は 0。何度引いても同じ答えで、
-    // 載せ残しが在れば (ここで載せはするが) `pending` に出るので、試験は落ちる。
+    // **この回の文書が検索で当たることを、じかに見る。** 検索を `crawlId` で絞り (capture-ledger の
+    // CAPTURE-514。絞りが無いと上の 50 件しか返らず、回を重ねると新しい回が 50 件に入らない)、当たりが
+    // 1 件以上・みな /links/ の頁・みなこの回の取り込み、を見る。「この回の取り込みか」は当たりの `capturedAt` で
+    // 判じ、上の一覧 (`crawlArchives`) とは比べない —— 見てよいかの権限は capture-ledger が 5 秒ごとに OpenFGA へ
+    // 書くので、一覧を引いた時に見えなかったこの回のアーカイブが、後の検索で見えることがある (比べると揺れる)。
+    // 絞りが効いたことを見分けられるのは、索引にこの回より前の「hub」の文書が在る時 (前の回を流した stack)。
+    // 作り直したばかりの索引では、絞りを無視しても通る。
+    // 検索は下の `POST /api/crawls/:id/index` より先に引く: あちらは載せ残しを載せもするので、後に引くと、
+    // flow の索引の段が載せたことを検索で見たことにならない。
+    let crawlHits: { sourceUrl: string; capturedAt: string }[] = [];
+    for (let i = 0; i < 8 && crawlHits.length === 0; i++) {
+      if (i > 0) await new Promise((resolve) => setTimeout(resolve, 2000));
+      const found = await json(
+        await fetch(`${WAGGLE}/api/search?q=hub&crawlId=${crawlId}`, { headers: auth() }),
+      );
+      expect(
+        typeof found["total"],
+        `検索の答えの形が違う: ${JSON.stringify(found).slice(0, 200)}`,
+      ).toBe("number");
+      crawlHits = found["hits"] as { sourceUrl: string; capturedAt: string }[];
+    }
+    expect(crawlHits.length, "この回で絞った検索が 1 件も当たらない").toBeGreaterThan(0);
+    // 当たりの `url` は写しの urn (`urn:browserhive:snapshot:<stage>:<URL>`) で、撮った頁の URL は `sourceUrl`。
+    expect(
+      crawlHits.filter(
+        (hit) =>
+          !hit.sourceUrl.startsWith(`${FIXTURES}/links/`) ||
+          !(Date.parse(hit.capturedAt) >= startedAt),
+      ),
+      "この回で絞った検索が、この回の取り込みでない物に当たった (絞りが効いていない)",
+    ).toEqual([]);
+    // 載せ残しが無いことも見る。索引の段と同じ `POST /api/crawls/:id/index` は、まだ索引に載っていない
+    // このクロールのアーカイブを数えて返すので、flow の索引の段が載せ終えていれば `pending` は 0。
     const reindexed = await fetch(`${WAGGLE}/api/crawls/${crawlId}/index`, {
       method: "POST",
       headers: auth(),
@@ -297,22 +324,6 @@ describe("クロールが flow を通って索引まで終わる", () => {
       (JSON.parse(reindexedBody) as Record<string, unknown>)["pending"],
       `この回のクロールに、索引の段が載せ残したアーカイブが在る: ${reindexedBody}`,
     ).toBe(0);
-    // 検索そのものが答え、見てよい当たりを返すこと (前の回のアーカイブでもよい)。
-    // 見てよいかの権限は capture-ledger が 5 秒ごとに OpenFGA へ書くので、当たるまで少し引き直す。
-    let linkHits: unknown[] = [];
-    for (let i = 0; i < 8 && linkHits.length === 0; i++) {
-      if (i > 0) await new Promise((resolve) => setTimeout(resolve, 2000));
-      const found = await json(await fetch(`${WAGGLE}/api/search?q=hub`, { headers: auth() }));
-      expect(
-        typeof found["total"],
-        `検索の答えの形が違う: ${JSON.stringify(found).slice(0, 200)}`,
-      ).toBe("number");
-      // 当たりの `url` は写しの urn (`urn:browserhive:snapshot:<stage>:<URL>`) で、撮った頁の URL は `sourceUrl`。
-      linkHits = (found["hits"] as { sourceUrl: string }[]).filter((hit) =>
-        hit.sourceUrl.startsWith(`${FIXTURES}/links/`),
-      );
-    }
-    expect(linkHits.length, "検索が /links/ の頁に 1 件も当たらない").toBeGreaterThan(0);
 
     // ── ③ 合本が書かれたか ──────────────────────────────────────────
     // **run が緑でも、合本が書けたとは限らない。** 合本の段は capture-ledger が 200 で返す失敗 (保管庫に書けない・
