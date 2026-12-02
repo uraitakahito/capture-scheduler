@@ -27,6 +27,11 @@ ledger's CLI runs there too, so they assume a capture-ledger checkout at `../cap
 running from a git worktree, pass `E2E_LEDGER_DIR=<capture-ledger checkout>` (without it the tests fail
 with `spawnSync pnpm ENOENT`). doctor's check reads `CAPTURE_LEDGER_DIR` for the same place.
 
+The screen test (`exemptions-screen.e2e.test.ts`, [below](#the-exemptions-screen-follows-authzdesk)) adds
+`E2E_WORKBENCH_URL` (default `http://127.0.0.1:7080`), `E2E_AUTHZDESK_URL` (default `http://127.0.0.1:8805`),
+`E2E_EXEMPTIONS_USER` (default `exemptions-check`), `E2E_IDP_URL` (default `http://127.0.0.1:4566`) and
+`E2E_IDP_POOL` (default: the only user pool Floci has).
+
 ## Why both layers
 
 The defects this repository actually produced fall into two groups that **do not
@@ -217,6 +222,49 @@ edit on the area. OpenFGA's `admin` (`fga:grant admin`) no longer grants this; w
 capture-ledger and a BrowserHive that know exemptions. The test revokes the rows it made; it also revokes
 any active row on the capture-fixtures host before it starts, so that a row left by a failed run does not
 turn the next registration into a 409.
+
+### The exemptions screen follows authzdesk
+
+`exemptions-screen.e2e.test.ts` drives a real Chrome (puppeteer) through the real sign-in pages. It checks that
+capture-workbench's robots.txt exemptions screen (`/exemptions`) changes as permissions are granted and
+revoked in authzdesk (area `webcapture/acme/robots-exemptions`), with two people in separate browser
+contexts:
+
+- **The manager** is the e2e user (`E2E_SUBJECT`), a manager of the tenant `webcapture/acme`. It grants and
+  revokes on authzdesk's area page. authzdesk has no API or CLI for granting `viewer`/`editor` (its API is
+  `/api/check` only), and its "最近の付け外し" (recent changes) only records changes made through that page, so
+  the test presses its buttons.
+- **The checker** is `exemptions-check` (`E2E_EXEMPTIONS_USER`), a member of the IdP group `acme` who is not a
+  manager. The test looks at the checker's screen:
+  - **No permission**: no tab, and `/exemptions` says only that the user may not see it.
+  - **viewer**: the table is shown, a note replaces the registration form, and no row offers 取り消す (revoke).
+  - **editor**: the registration form and 取り消す appear.
+  - **Both revoked**: back to no permission, and authzdesk's recent changes show the four rows.
+- The manager's screen shows the link to authzdesk's area page (CAPTURE-522); the checker's never does.
+
+The words are not copied into the test: it reads them from capture-workbench's `/i18n/ja.json` by key.
+
+**Passwords are set by the test and kept only in memory.** On every run the test gives both users a new random
+password through Floci's `AdminSetUserPassword` and signs in at once; nothing is written to a file or a log.
+This is what capture-ledger's `idp:token` already does for `e2e`. So a password someone set by hand for
+`exemptions-check` stops working after a run, and two e2e runs at the same time can sign each other out of
+`e2e` (the test then fails saying so). The user pool is looked up with Floci's `ListUserPools`; the test does
+not read capture-ledger's `.dev/idp.env`.
+
+**It leaves nothing behind.** Before it changes anything, it checks that the checker has neither relation;
+if it has one, someone granted it outside the test, and the test stops without touching it. Afterwards it
+revokes only what it granted, and revokes the one exemption row it added (on the host
+`exemptions-screen.e2e.invalid`, never crawled — 取り消す is shown only on an active row). This also runs
+when a test fails.
+
+doctor (`pretest:e2e`) does not look at what this test needs — capture-workbench, authzdesk, the checker in
+`acme`, the e2e user as manager. The test fails with the reason when one is missing. To run it alone, without
+doctor:
+
+```sh
+./node_modules/.bin/puppeteer browsers install chrome   # once; install does not fetch Chromium
+pnpm exec vitest run --project e2e test/e2e/exemptions-screen.e2e.test.ts
+```
 
 ### Scheduled runs
 
