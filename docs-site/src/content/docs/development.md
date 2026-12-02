@@ -49,14 +49,17 @@ When you delete a script or flow, delete its lines in `wmill-lock.yaml` by hand 
 This repo only uses dependency versions published more than 72 hours ago. Script imports carry no
 version, so each `.script.lock` asks for its dependencies as `latest`, and `windmill:metadata` has the
 Windmill server resolve **whatever is newest at that moment** — a version younger than 72 hours can slip in
-silently. pnpm's `minimumReleaseAge` covers only the dependencies in `package.json`, not these locks
+silently. These locks never pass through a local pnpm install, so no pnpm setting protects them
 (in CAPTURE-507, regenerating would have pulled windmill-client 1.895.0, published hours earlier).
 After regenerating, check the following before you commit.
 
-1. List the lines whose version moved. The `packages` lines show name, version and integrity:
+1. List the lines whose version moved. The `packages` lines show name, version and integrity. `git add -N`
+   brings the lock of a new script (untracked) into the diff, and comparing with `HEAD` also shows changes
+   you have already staged:
 
    ```sh
-   git diff -U0 -- windmill/f | grep -E '^[-+] +"[^"]+": \["'
+   git add -N windmill/f
+   git diff HEAD -U0 -- windmill/f | grep -E '^[-+] +"[^"]+": \["'
    ```
 
 2. For each version on a `+` line, look up its publish time (UTC):
@@ -68,11 +71,15 @@ After regenerating, check the following before you commit.
 
    If it was published before that time, keep it.
 
-3. For a version younger than 72 hours, write the line back by hand to its `-` line (the previous version
-   and integrity). If there is no previous line (a newly added dependency), pick the newest version older
+3. If a version is younger than 72 hours, roll it back. For a lock whose script imports did not change
+   (you only changed the arguments of `main`), restore the whole file with
+   `git restore --staged --worktree <that .script.lock>` (this also restores the lines of dependencies the
+   version brought along). For a lock whose imports changed, write the line back by hand to its `-` line
+   (the previous version and integrity). If there is no previous line (a newly added dependency), pick the newest version older
    than 72 hours from `pnpm view <name> time --json` and write the line with the value of
-   `pnpm view <name>@<version> dist.integrity`. Check the lines of the dependencies that version brings
-   along the same way. Editing a lock does not touch the hash in `wmill-lock.yaml` (the hash covers only the
+   `pnpm view <name>@<version> dist.integrity`. When you edit by hand, also fix the lines that
+   appear only as `+` or only as `-` (dependencies the version added or dropped) to match the version you
+   wrote back. Editing a lock does not touch the hash in `wmill-lock.yaml` (the hash covers only the
    dependency declarations, the script body and the yaml), so it does not make the script stale.
 4. Check that each dependency has the same version across scripts (otherwise each deployed script runs a
    different client version):
