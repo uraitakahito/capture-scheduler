@@ -15,6 +15,6 @@
     },
   },
   "packages": {
-    "windmill-client": ["windmill-client@1.817.0", "", {}, "sha512-Jsbtb/8e4frKMuIEJKLayMKcONnCtmzVfnk05EegZvlO/g0ZcF9mg1ACT0NnWFEbFt1c0qtT/nYlESEu26f+nA=="],
+    "windmill-client": ["windmill-client@1.889.1", "", {}, "sha512-CEJzy/8NUVU24Otl3BAUt3zZrnOP/oV4DUKtzXTTjv4DOSLudrvrZFl9HxxjDsmFNUrB3WVgVH/6uDcSOKLCzg=="],
   }
 }

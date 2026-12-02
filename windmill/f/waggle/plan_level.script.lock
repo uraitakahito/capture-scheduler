@@ -17,8 +17,8 @@
     },
   },
   "packages": {
-    "robots-parser": ["robots-parser@3.0.1", "", {}, "sha512-s+pyvQeIKIZ0dx5iJiQk1tPLJAWln39+MI5jtM8wnyws+G5azk+dMnMX0qfbqNetKKNgcWWOdi0sfm+FbQbgdQ=="],
+    "robots-parser": ["robots-parser@3.1.2", "", {}, "sha512-smea6j7PZr2EACspuJLX6wlA1OfRSYcLjmMPiQOttvXaSjju8NLfi5xScYYM2tqz0011OUOYO+QDiLD1Z53UgA=="],
 
-    "windmill-client": ["windmill-client@1.808.0", "", {}, "sha512-HOXgFTFmqDwmXp3t0Jxbx2DLxKsIhmxD1OYUG8F55yE+D6S/353hN1W1Rpi/NhDSi1OgPBhUJjuuvWfCMaWfmA=="],
+    "windmill-client": ["windmill-client@1.889.1", "", {}, "sha512-CEJzy/8NUVU24Otl3BAUt3zZrnOP/oV4DUKtzXTTjv4DOSLudrvrZFl9HxxjDsmFNUrB3WVgVH/6uDcSOKLCzg=="],
   }
 }
