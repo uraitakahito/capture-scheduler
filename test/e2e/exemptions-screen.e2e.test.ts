@@ -192,6 +192,11 @@ interface Shape {
   revoke: boolean;
   /** authzdesk へのリンク（CAPTURE-522） */
   manage: { text: string; href: string }[];
+  /**
+   * どの画面にも出る上の帯（引き直しが落ちた時の 1 行）。確かめ役はクロールを始められず、capture-ledger は capture scripts の
+   * 一覧に 404 を返すが、それは帯に出さない（CAPTURE-521 brief-5 で直した capture-workbench から）
+   */
+  trouble: string | null;
 }
 
 const shapeOf = async (page: Page): Promise<Shape> =>
@@ -226,6 +231,7 @@ const shapeOf = async (page: Page): Promise<Shape> =>
               href: a.href,
             }))
           : [],
+        trouble: text("trouble"),
       };
     },
     String(rowId),
@@ -254,6 +260,7 @@ const NONE = (): Shape => ({
   row: false,
   revoke: false,
   manage: [],
+  trouble: null,
 });
 
 // ── 例外の行 ───────────────────────────────────────────────────────
@@ -398,6 +405,7 @@ describe("例外の画面が、authzdesk の付け外しのとおりに形を変
         row: true,
         revoke: false,
         manage: [],
+        trouble: null,
       },
       "閲覧",
     );
@@ -415,6 +423,7 @@ describe("例外の画面が、authzdesk の付け外しのとおりに形を変
         row: true,
         revoke: true,
         manage: [],
+        trouble: null,
       },
       "編集",
     );
