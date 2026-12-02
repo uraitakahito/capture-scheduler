@@ -19,7 +19,7 @@
  *
  * ## 通さないもの (fail closed)
  *
- *   - registry に届かない・5xx が続く —— 公開の時刻が分からない版は通さない。
+ *   - registry に届かない・5xx か 429 が続く —— 公開の時刻が分からない版は通さない。
  *     audit の job はもともと registry に聞く job で、届かなければ `pnpm audit` も落ちる
  *   - registry がその版を知らない (`time` に無い)
  *   - 読めない lock —— `//bun.lock` の無い形・JSON にならない・npm の `<名前>@<版>` で
@@ -32,7 +32,8 @@
  * **node が .ts のまま動かす** (node 26 の型の剥ぎ取り)。audit の job は依存を入れない
  * (lockfile だけを見る) ので、tsc で dist に出す形では走らせられない。そのため、この file は
  * node の組み込みのほかを import しない (相対の import は `.js` を書く tsc と `.ts` を
- * 求める node とで食い違う)。
+ * 求める node とで食い違う)。型も node が剥ぎ取れる書き方だけにする —— enum・namespace・
+ * 引数の property は使わない (tsconfig に erasableSyntaxOnly が無く、typecheck は止めない)。
  *
  * 見つかれば終了コード 1。
  */

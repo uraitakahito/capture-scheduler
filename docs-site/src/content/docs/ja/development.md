@@ -47,7 +47,7 @@ script や flow を消したら、`wmill-lock.yaml` のその行も手で消す�
 引かせる —— 72 時間に満たない版が黙って入りうる。この lock は手元の pnpm の install を通らないので、pnpm の
 設定では守れない（CAPTURE-507 では、作り直すと公開から数時間の windmill-client 1.895.0 が入る所だった）。
 作り直したら、commit の前に次を見る。CI の audit の job も同じ検査（1）を PR・main への push・毎日流すので、
-飛ばしても若い版は main に入らない（CAPTURE-515）。
+飛ばしても PR の CI が落ちて気づける（CAPTURE-515）。main は保護していないので、merge の前に CI が緑なのを見る。
 
 1. lock に載る版を、公開の時刻で見る。`windmill/f` の下の lock をみな読み、版ごとに npm の registry に公開の
    時刻を聞いて、72 時間に満たない版があれば名前・版・載っている lock を挙げて落ちる（registry に聞くので通信が要る。

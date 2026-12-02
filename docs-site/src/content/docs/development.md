@@ -52,8 +52,8 @@ Windmill server resolve **whatever is newest at that moment** — a version youn
 silently. These locks never pass through a local pnpm install, so no pnpm setting protects them
 (in CAPTURE-507, regenerating would have pulled windmill-client 1.895.0, published hours earlier).
 After regenerating, check the following before you commit. The CI audit job runs the same check (1) on
-every PR, every push to main and once a day, so skipping it does not let a young version into main
-(CAPTURE-515).
+every PR, every push to main and once a day, so if you skip it the PR's CI fails and you find out (CAPTURE-515). main is not protected, so check that
+CI is green before you merge.
 
 1. Check the versions in the locks against their publish times. This reads every lock under `windmill/f`,
    asks the npm registry when each version was published, and fails, naming the package, the version and
