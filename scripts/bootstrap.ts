@@ -11,7 +11,7 @@
  * 打ったのは capture-scheduler のコマンドなので、**向こうの repo には書きに行かない** ——
  * 取りに行くのは向こうの仕事で、`cd ../capture-ledger && pnpm run connect` が読む。
  *
- * 渡すのは webhook の URL と token、待ち受け、ts-compile の宛先（`env.ts` の `ledgerEnv`）。JWT の名乗りの行は
+ * 渡すのは webhook の URL と token、待ち受けと受ける範囲、ts-compile の宛先（`env.ts` の `ledgerEnv`）。JWT の名乗りの行は
  * capture-ledger の `idp:bootstrap` が自分で書く（Floci のプールの ID が iss に入る）。
  * どれもここで決まるか決め打ちの値で、人に組み立てさせると古くなる。以前は webhook の 2 行だけを
  * 出していて、残りを書き漏らした API で止まった（待ち受けと issuer で 2 度、ts-compile の宛先で 1 度）。

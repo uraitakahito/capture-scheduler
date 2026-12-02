@@ -120,6 +120,21 @@ describe("readContainerApi", () => {
     expect(need(verdict)).toMatch(/capture-ledger で pnpm run connect を打ち/);
   });
 
+  // 2026-12-02 に実測: 受けてから destroy された接続に、curl は rc=56 (Connection reset by peer) を返す。
+  it.each([52, 56])(
+    "受けた後に切られた (rc=%i) なら、worker の番地が ALLOW_FROM の範囲の外と言う (CAPTURE-523)",
+    (rc) => {
+      const verdict = readContainerApi({
+        url: URL,
+        answer: { http: "000", rc },
+        expected: FROM_WORKER,
+      });
+      expect(need(verdict)).toMatch(/API が切った/);
+      expect(need(verdict)).toMatch(/CAPTURE_LEDGER_API_ALLOW_FROM の範囲の外/);
+      expect(need(verdict)).not.toMatch(/127\.0\.0\.1 で待っている/);
+    },
+  );
+
   it("gateway が分からなければ、curl の答えだけで読む", () => {
     expect(
       need(readContainerApi({ url: URL, answer: { http: "000", rc: 28 }, expected: undefined })),

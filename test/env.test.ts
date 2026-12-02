@@ -105,7 +105,7 @@ describe("CRAWL_FLOW_PATH", () => {
  * 2026-11-05 に、人が書き足すまで API が起動で止まった。
  */
 describe("ledgerEnv", () => {
-  it("capture-ledger の変数名で、webhook の URL・token・待ち受け・ts-compile の宛先を返す", () => {
+  it("capture-ledger の変数名で、webhook の URL・token・待ち受け・受ける範囲・ts-compile の宛先を返す", () => {
     expect(
       ledgerEnv({
         windmillUrl: "http://127.0.0.1:8000",
@@ -116,6 +116,7 @@ describe("ledgerEnv", () => {
       "CAPTURE_LEDGER_CRAWL_WEBHOOK_URL=http://127.0.0.1:8000/api/w/crawler/jobs/run/f/f/waggle/crawl_level",
       "CAPTURE_LEDGER_CRAWL_WEBHOOK_TOKEN=tok",
       "CAPTURE_LEDGER_API_HOST=0.0.0.0",
+      "CAPTURE_LEDGER_API_ALLOW_FROM=192.168.64.0/22",
       "CAPTURE_LEDGER_TS_COMPILE_URL=http://127.0.0.1:28080",
     ]);
   });

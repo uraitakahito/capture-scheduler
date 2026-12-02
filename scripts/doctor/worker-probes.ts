@@ -149,6 +149,17 @@ export const readContainerApi = ({
         "capture-ledger で pnpm run connect を打ち (windmill:bootstrap が引き渡した行を .env.local に写す)、API を起こし直す",
     };
   }
+  // 52 (空の応え)・56 (受けてから切られた): API は待っていて、受けた後に切った ——
+  // capture-ledger の CAPTURE_LEDGER_API_ALLOW_FROM が worker の番地を範囲の外と見た (CAPTURE-523)。
+  if (answer.rc === 52 || answer.rc === 56) {
+    return {
+      ok: false,
+      need:
+        `worker から ${url} への接続を API が切った —— worker の番地が capture-ledger の ` +
+        "CAPTURE_LEDGER_API_ALLOW_FROM の範囲の外 (API の log の「Refused a connection」に番地が出る) → " +
+        "範囲を worker のネットワークに合わせ、API を起こし直す",
+    };
+  }
   if (answer.rc === 28) {
     if (expected === undefined) return { ok: false, need: `worker から ${url} が 5 秒で答えない` };
     // 断られた (RST) なら rc=7 で、ここには来ない。API が止まっていても RST が返る。28 になるのは、
