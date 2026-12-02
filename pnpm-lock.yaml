@@ -25,8 +25,8 @@ importers:
         specifier: 25.13.0
         version: 25.13.0
       robots-parser:
-        specifier: 3.0.1
-        version: 3.0.1
+        specifier: 3.1.2
+        version: 3.1.2
       sharp:
         specifier: 0.35.5
         version: 0.35.5(@types/node@26.5.0)
@@ -40,8 +40,8 @@ importers:
         specifier: 1.806.0
         version: 1.806.0
       windmill-client:
-        specifier: 1.806.0
-        version: 1.806.0
+        specifier: 1.889.1
+        version: 1.889.1
       yaml:
         specifier: 2.8.4
         version: 2.8.4
@@ -1032,9 +1032,6 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [win32]
-
-  '@rolldown/pluginutils@1.0.1':
-    resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
   '@rolldown/pluginutils@1.1.0':
     resolution: {integrity: sha512-K+NU2HDCEem4sClgHH4ZZXwdJeNFkJo+hRk479DIwdIviAPN2hFJH1KHHwg8CxHQXvi0M5XY4deTXINfIiSG6w==}
@@ -2192,8 +2189,8 @@ packages:
   retext@9.0.0:
     resolution: {integrity: sha512-sbMDcpHCNjvlheSgMfEcVrZko3cDzdbe1x/e7G66dFp0Ff7Mldvi2uv6JkJQzdRcvLYE8CA8Oe8siQx8ZOgTcA==}
 
-  robots-parser@3.0.1:
-    resolution: {integrity: sha512-s+pyvQeIKIZ0dx5iJiQk1tPLJAWln39+MI5jtM8wnyws+G5azk+dMnMX0qfbqNetKKNgcWWOdi0sfm+FbQbgdQ==}
+  robots-parser@3.1.2:
+    resolution: {integrity: sha512-smea6j7PZr2EACspuJLX6wlA1OfRSYcLjmMPiQOttvXaSjju8NLfi5xScYYM2tqz0011OUOYO+QDiLD1Z53UgA==}
     engines: {node: '>=10.0.0'}
 
   rolldown@1.2.19:
@@ -2588,8 +2585,8 @@ packages:
     resolution: {integrity: sha512-8ZxrZX/R0VbD3J4LBjvyK2wUTiCC7yU+aSzZ5fZyXMlZQdyjmA3o1huRePqLHMTsx6O9RI63pVcnNYrjGEfdCw==}
     hasBin: true
 
-  windmill-client@1.806.0:
-    resolution: {integrity: sha512-197UuOCR/dRbuNHETahjyW6KAIkvdfBnsYteOy3SVXByuMLtww8zCkBPpGlwG4hP/SoIlNIWFfDDZbemqJ1z7Q==}
+  windmill-client@1.889.1:
+    resolution: {integrity: sha512-CEJzy/8NUVU24Otl3BAUt3zZrnOP/oV4DUKtzXTTjv4DOSLudrvrZFl9HxxjDsmFNUrB3WVgVH/6uDcSOKLCzg==}
 
   windmill-parser-wasm-asset@1.753.0:
     resolution: {integrity: sha512-zpJhjvcU8EWRoOJzas/nRGKjGdQnvzeB9GOxP+Mdmnk8BFk3uehsmHS2Krxyjo36fUrCHqobbnffEqf0g3LIGg==}
@@ -2637,8 +2634,8 @@ packages:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
 
-  ws@8.21.3:
-    resolution: {integrity: sha512-201TZ/kPWxoPr/OKWjquZR1SWKXcvxdH+e1xrx89b3YbmzLMFCLfnaG1HFIgWzJOEWZ7MvpK++odZufgYR50Rw==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -3480,8 +3477,6 @@ snapshots:
 
   '@rolldown/binding-win32-x64-msvc@1.3.2':
     optional: true
-
-  '@rolldown/pluginutils@1.0.1': {}
 
   '@rolldown/pluginutils@1.1.0': {}
 
@@ -5020,7 +5015,7 @@ snapshots:
       devtools-protocol: 0.0.1696802
       typed-query-selector: 2.12.3
       webdriver-bidi-protocol: 1.0.1
-      ws: 8.21.3
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - proxy-agent
@@ -5210,12 +5205,12 @@ snapshots:
       retext-stringify: 4.0.0
       unified: 11.0.5
 
-  robots-parser@3.0.1: {}
+  robots-parser@3.1.2: {}
 
   rolldown@1.2.19:
     dependencies:
       '@oxc-project/types': 0.156.0
-      '@rolldown/pluginutils': 1.0.1
+      '@rolldown/pluginutils': 1.1.0
     optionalDependencies:
       '@rolldown/binding-android-arm-eabi': 1.2.19
       '@rolldown/binding-android-arm64': 1.2.19
@@ -5659,7 +5654,7 @@ snapshots:
     transitivePeerDependencies:
       - '@typescript-eslint/types'
 
-  windmill-client@1.806.0: {}
+  windmill-client@1.889.1: {}
 
   windmill-parser-wasm-asset@1.753.0: {}
 
@@ -5695,7 +5690,7 @@ snapshots:
       string-width: 7.2.0
       strip-ansi: 7.2.0
 
-  ws@8.21.3: {}
+  ws@8.23.1: {}
 
   xxhash-wasm@1.1.0: {}
 

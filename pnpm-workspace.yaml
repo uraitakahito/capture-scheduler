@@ -23,7 +23,6 @@ allowBuilds:
 # 止められると、server の版を上げるたびに手が要る。
 minimumReleaseAgeExclude:
   - windmill-cli@1.806.0
-  - windmill-client@1.806.0
 
 # 既知の脆弱性を lockfile から除くための上書き。lockfile を進めない上書きは効かないので、
 # 足したら `pnpm why <pkg>` で版が動いたことを見ること。
