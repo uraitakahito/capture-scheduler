@@ -51,27 +51,31 @@ version, so each `.script.lock` asks for its dependencies as `latest`, and `wind
 Windmill server resolve **whatever is newest at that moment** — a version younger than 72 hours can slip in
 silently. These locks never pass through a local pnpm install, so no pnpm setting protects them
 (in CAPTURE-507, regenerating would have pulled windmill-client 1.895.0, published hours earlier).
-After regenerating, check the following before you commit.
+After regenerating, check the following before you commit. The CI audit job runs the same check (1) on
+every PR, every push to main and once a day, so skipping it does not let a young version into main
+(CAPTURE-515).
 
-1. List the lines whose version moved. The `packages` lines show name, version and integrity, under the heading of their lock file (`+++ b/…`). `git add -N`
-   brings the lock of a new script (untracked) into the diff, and comparing with `HEAD` also shows changes
-   you have already staged:
+1. Check the versions in the locks against their publish times. This reads every lock under `windmill/f`,
+   asks the npm registry when each version was published, and fails, naming the package, the version and
+   the locks it is in, if any version is younger than 72 hours (it needs the network; if the registry
+   cannot be reached it fails rather than pass a version it cannot date):
+
+   ```sh
+   pnpm run check:lock-age
+   ```
+
+   A PR that brings in a young version passes once you re-run CI after the version turns 72 hours old.
+
+2. If a version is younger than 72 hours, roll it back. The following lists the lines whose version
+   moved, under the heading of their lock file (`+++ b/…`). `git add -N` brings the lock of a new script
+   (untracked) into the diff, and comparing with `HEAD` also shows changes you have already staged:
 
    ```sh
    git add -N windmill/f
    git diff HEAD -U0 -- windmill/f | grep -E '^(\+\+\+ |[-+] +"[^"]+": \[")'
    ```
 
-2. For each version on a `+` line, look up its publish time (UTC):
-
-   ```sh
-   date -u -v-72H +%FT%TZ                              # 72 hours ago (macOS date)
-   pnpm view <name> time --json | grep '"<version>"'
-   ```
-
-   If it was published before that time, keep it.
-
-3. If a version is younger than 72 hours, roll it back. For a lock whose script imports did not change
+   For a lock whose script imports did not change
    (you only changed the arguments of `main`), restore the whole file with
    `git restore --staged --worktree <that .script.lock>` (this also restores the lines of dependencies the
    version brought along). For a lock whose imports changed, write the line back by hand to its `-` line
@@ -80,8 +84,10 @@ After regenerating, check the following before you commit.
    `pnpm view <name>@<version> dist.integrity`. When you edit by hand, also fix the lines that
    appear only as `+` or only as `-` (dependencies the version added or dropped) to match the version you
    wrote back. Editing a lock does not touch the hash in `wmill-lock.yaml` (the hash covers only the
-   dependency declarations, the script body and the yaml), so it does not make the script stale.
-4. Check that each dependency has the same version across scripts (otherwise each deployed script runs a
+   dependency declarations, the script body and the yaml), so it does not make the script stale. After
+   rolling back, run 1 again.
+
+3. Check that each dependency has the same version across scripts (otherwise each deployed script runs a
    different client version):
 
    ```sh
