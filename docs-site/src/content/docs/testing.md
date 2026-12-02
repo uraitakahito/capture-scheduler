@@ -90,12 +90,18 @@ The first one asserts five things:
    say what it recorded.
 2. the crawl succeeded and captured at least one page
 3. after the last level's run has finished, that run (whose last module is the index step) made at least
-   one document (`pages`), every archive of this crawl is in the index (`pending` is 0 in
-   `POST /api/crawls/:id/index`), and `GET /api/search?q=hub` returns a hit on a `/links/` page. The test
-   waits for the run, not just for `succeeded`: the ledger marks the crawl `succeeded` at the level report,
-   before the flow's replay bundle and index steps run. It does not look for this crawl's documents among
-   the search hits, because the search returns only the top 50 (no paging, no filter), and once the same
-   pages have been crawled enough times their documents pass 50 and a new crawl's no longer makes the cut
+   one document (`pages`), `GET /api/search?q=hub&crawlId=<crawl>` returns at least one hit and every hit
+   is a `/links/` page captured by this crawl (`capturedAt` not before the crawl started), and every archive
+   of this crawl is in the index (`pending` is 0 in `POST /api/crawls/:id/index`). The test waits for the
+   run, not just for `succeeded`: the ledger marks the crawl `succeeded` at the level report, before the
+   flow's replay bundle and index steps run. The search is narrowed to the crawl because it returns only
+   the top 50 hits; once the same pages have been crawled enough times, an unnarrowed search no longer
+   reaches a new crawl's documents. It needs a capture-ledger with the `crawlId` filter (CAPTURE-514; an
+   older one answers 400). The search runs before `POST …/index`, which also indexes whatever is left, so
+   the hits show what the flow's index step indexed. Hits are judged by `capturedAt` rather than against
+   `GET /api/archives`, because view permissions reach OpenFGA every 5 seconds and a list read earlier can
+   miss archives the later search sees. The filter is only told apart from no filter when the index already
+   holds `hub` documents from earlier crawls; on a freshly rebuilt index the check passes either way
 4. the ledger points at a replay bundle of the crawl (`replayBundle` in `GET /api/crawls/:id`): no
    `error`, a revision of 1 or more, the key `org/acme/crawls/<crawl>/r<revision>/replay.json`, and at least
    as many page rows as the crawl has archives. A green run does not show this — the replay bundle
