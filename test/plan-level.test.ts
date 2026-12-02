@@ -337,12 +337,6 @@ describe("ホストで束ねる", () => {
   });
 });
 
-/**
- * robots.txt の例外 (t-6bc6)。組織の admin が capture-ledger に登録した行に当たる頁は、robots.txt が断っていても撮る。
- *
- * **判じるのはここ 1 か所**なので、ここで言い切る: 外すのは robots.txt が断った頁だけ・範囲と深さ・残りの枚数・
- * 名乗り・間隔の下限・壊れた行は当てない。行を選ぶ側 (組織・期限・取り消し) は capture-ledger の試験が見る。
- */
 // robots-parser 3.1 で変わった、site の robots.txt の読み方（3.0.1 では逆の答え。CAPTURE-507）。
 describe("robots.txt の読み方（robots-parser 3.1）", () => {
   it("生の [ の規則は、%5B の URL を断らない（予約された字の %XX は戻さない。3.0.1 は断った）", async () => {
@@ -362,6 +356,12 @@ describe("robots.txt の読み方（robots-parser 3.1）", () => {
   });
 });
 
+/**
+ * robots.txt の例外 (t-6bc6)。組織の admin が capture-ledger に登録した行に当たる頁は、robots.txt が断っていても撮る。
+ *
+ * **判じるのはここ 1 か所**なので、ここで言い切る: 外すのは robots.txt が断った頁だけ・範囲と深さ・残りの枚数・
+ * 名乗り・間隔の下限・壊れた行は当てない。行を選ぶ側 (組織・期限・取り消し) は capture-ledger の試験が見る。
+ */
 describe("robots.txt の例外", () => {
   /** capture-fixtures の場面と同じ形: `/exempt/` の下を全部断る。Crawl-delay は無い。 */
   const EXEMPT = "User-agent: *\nDisallow: /exempt/\n";
