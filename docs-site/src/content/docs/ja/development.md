@@ -40,6 +40,42 @@ push は stale を警告するだけで止まらない。`pnpm run windmill:cli 
 
 script や flow を消したら、`wmill-lock.yaml` のその行も手で消す（消す `wmill` の命令は無い）。消し忘れは `test/wmill-lock.test.ts` が鍵の名前を挙げて知らせる。
 
+### lock を作り直したら、版の公開の時刻を見る
+
+この repo の依存は、公開から 72 時間を過ぎた版だけを使う。script の import は版を書かないので、
+`.script.lock` は依存を `latest` で求め、`windmill:metadata` は Windmill の server に**その時の最新**を
+引かせる —— 72 時間に満たない版が黙って入りうる。pnpm の `minimumReleaseAge` は `package.json` の依存にしか
+効かず、この lock は守らない（CAPTURE-507 では、作り直すと公開から数時間の windmill-client 1.895.0 が入る所だった）。
+作り直したら、commit の前に次を見る。
+
+1. 版が動いた行を出す。`packages` の行が、名前・版・integrity で出る:
+
+   ```sh
+   git diff -U0 -- windmill/f | grep -E '^[-+] +"[^"]+": \["'
+   ```
+
+2. `+` の行の版ごとに、公開の時刻（UTC）を見る:
+
+   ```sh
+   date -u -v-72H +%FT%TZ                              # 今から 72 時間前（macOS の date）
+   pnpm view <名前> time --json | grep '"<版>"'
+   ```
+
+   公開の時刻が 72 時間前より前なら、そのまま使ってよい。
+
+3. 72 時間に満たない版は、その行を `-` の行（前の版と integrity）に手で書き戻す。前の行が無い（新しく
+   入った依存）なら、`pnpm view <名前> time --json` から 72 時間を過ぎた中で最も新しい版を選び、
+   `pnpm view <名前>@<版> dist.integrity` の値で行を書く。その版が連れてくる依存の行も、同じように見る。
+   lock の書き替えは `wmill-lock.yaml` の hash に入らない（hash は依存の宣言・本文・yaml だけを見る）ので、
+   書き替えても stale にはならない。
+4. 同じ依存の版が script の間で揃っているかを見る（揃っていないと、配った script ごとに client の版が違う）:
+
+   ```sh
+   grep -ho '"[^"]*@[0-9][^"]*"' windmill/f/*/*.script.lock | sort | uniq -c
+   ```
+
+   引数を変えなかった script の生成物を commit に入れないとき（上の段落）も、ここで版を揃える。
+
 ## スクリーンショットを撮り直す
 
 [管理画面](/windmill-ui/) の PNG は `scripts/docs-shots.ts` の生成物。手で撮った絵は
