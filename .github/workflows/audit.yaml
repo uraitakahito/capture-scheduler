@@ -1,6 +1,8 @@
 name: audit
 
 # 既知の脆弱性の門。中身は package.json の `audit` (= `check` の先頭) と同じもの。
+# Windmill の script の lock に、公開から 72 時間に満たない版が無いかもここで見る
+# (`check:lock-age`。registry に訊くので、同じく通信に依るこの job に置く。CAPTURE-515)。
 # docs-site も同じ workspace に入っているので、lockfile は pnpm-lock.yaml の 1 本で済む。
 #
 # 勧告は PR と無関係に公開されるので、PR と push に加えて毎日も走らせる。2026-09-13 に
@@ -42,5 +44,12 @@ jobs:
       # frozen install の仕事で、ここで解き直すことではない。
       - name: Audit the lockfile
         run: pnpm run audit
+        env:
+          pnpm_config_verify_deps_before_run: "false"
+      # Windmill の script の lock (windmill/f/**/*.lock) は pnpm の install を通らないので、
+      # pnpm の設定では若い版を止められない。node が .ts のまま動かす (依存は要らない)。
+      # registry に届かなければ落ちる —— 公開の時刻の分からない版は通さない。
+      - name: Windmill の lock に 72 時間未満の版が無いか
+        run: pnpm run check:lock-age
         env:
           pnpm_config_verify_deps_before_run: "false"

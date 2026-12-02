@@ -77,6 +77,7 @@ const ONLY_IN_CI = {
 const ONLY_IN_CHECK = {
   audit: "audit.yaml。PR と push に加えて毎日走る (勧告は PR の合間にも公開される)",
   "site:check": "site.yaml。全 PR に走るので、ここで呼ぶと二重になる",
+  "check:lock-age": "audit.yaml。registry に訊くので、audit と同じ job で PR・push・毎日走る",
 };
 
 /**
@@ -85,6 +86,7 @@ const ONLY_IN_CHECK = {
  */
 export const NOT_IN_PUSH: Record<string, string> = {
   audit: "通信に依る（registry に訊く）",
+  "check:lock-age": "通信に依る（registry に版の公開の時刻を訊く）",
 };
 
 interface RosterConfig {
