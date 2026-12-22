@@ -25,7 +25,7 @@ describe("readHostTsCompile", () => {
   });
 
   it("200 でも ts-compile の形でなければ ✗ (同じ番号で別の物が答えている)", () => {
-    const fixtures = readHostTsCompile({ status: 200, body: "<html>capture-fixtures</html>" });
+    const fixtures = readHostTsCompile({ status: 200, body: "<html>web-fixtures</html>" });
     expect(fixtures.ok).toBe(false);
     expect(need(fixtures)).toContain("ts-compile でない");
     const otherJson = readHostTsCompile({ status: 200, body: JSON.stringify({ ok: true }) });

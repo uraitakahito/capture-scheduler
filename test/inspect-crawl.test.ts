@@ -33,7 +33,7 @@ const ID = "5b0c0007-1111-4222-8333-444455556666";
 const listed = (crawlId: string, startedAt: string) => ({
   crawlId,
   startedAt,
-  seeds: ["http://capture-fixtures.capture-ledger:8080/links/rules"],
+  seeds: ["http://web-fixtures.capture-ledger:8080/links/rules"],
 });
 
 /** 一覧のページを順に返す偽の capture-ledger。引かれた path を記録する。 */
@@ -92,10 +92,10 @@ describe("クロールの id を引き当てる", () => {
 
 const DETAIL: CrawlDetail = {
   crawlId: ID,
-  seeds: ["http://capture-fixtures.capture-ledger:8080/links/rules"],
+  seeds: ["http://web-fixtures.capture-ledger:8080/links/rules"],
   rules: [
     { skip: "skipped.invalid" },
-    { skip: "http://capture-fixtures.capture-ledger:8080/links/trap/" },
+    { skip: "http://web-fixtures.capture-ledger:8080/links/trap/" },
     { follow: "same-host" },
     { capture: "any" },
     { skip: "tracker.third-site.test" },
@@ -121,9 +121,9 @@ const GOT: Decisions = {
       depth: 1,
       rule: 3,
       action: "follow",
-      hostname: "capture-fixtures.capture-ledger",
+      hostname: "web-fixtures.capture-ledger",
       links: 1,
-      samples: ["http://capture-fixtures.capture-ledger:8080/links/leaf/1"],
+      samples: ["http://web-fixtures.capture-ledger:8080/links/leaf/1"],
     },
     {
       depth: 1,
@@ -152,9 +152,9 @@ const GOT: Decisions = {
   ],
   robots: [
     {
-      hostname: "capture-fixtures.capture-ledger",
+      hostname: "web-fixtures.capture-ledger",
       pages: 1,
-      samples: ["http://capture-fixtures.capture-ledger:8080/links/hidden"],
+      samples: ["http://web-fixtures.capture-ledger:8080/links/hidden"],
     },
   ],
 };
@@ -172,7 +172,7 @@ describe("クロール 1 本の判断を描く", () => {
     const rendered = renderCrawl(DETAIL, GOT);
     expect(rendered.render_all[0]).toEqual({
       markdown:
-        "**クロール 5b0c0007**（起点 http://capture-fixtures.capture-ledger:8080/links/rules・2 段・20 枚まで）—— succeeded・max_depth",
+        "**クロール 5b0c0007**（起点 http://web-fixtures.capture-ledger:8080/links/rules・2 段・20 枚まで）—— succeeded・max_depth",
     });
   });
 
@@ -181,7 +181,7 @@ describe("クロール 1 本の判断を描く", () => {
       { 規則: "1. 落とす", 当てる物: "skipped.invalid", "URL の数": 3, 印: "" },
       {
         規則: "2. 落とす",
-        当てる物: "http://capture-fixtures.capture-ledger:8080/links/trap/",
+        当てる物: "http://web-fixtures.capture-ledger:8080/links/trap/",
         "URL の数": 0,
         印: "当たっていない",
       },
@@ -222,10 +222,10 @@ describe("クロール 1 本の判断を描く", () => {
       },
       {
         なぜ: "robots.txt",
-        ホスト名: "capture-fixtures.capture-ledger",
+        ホスト名: "web-fixtures.capture-ledger",
         段: "",
         "URL の数": 1,
-        例: "http://capture-fixtures.capture-ledger:8080/links/hidden",
+        例: "http://web-fixtures.capture-ledger:8080/links/hidden",
       },
     ]);
   });
@@ -236,9 +236,9 @@ describe("クロール 1 本の判断を描く", () => {
       robotsOverridden: [
         {
           exemptionId: "7",
-          hostname: "capture-fixtures.capture-ledger",
+          hostname: "web-fixtures.capture-ledger",
           pages: 2,
-          samples: ["http://capture-fixtures.capture-ledger:8080/exempt/status/1"],
+          samples: ["http://web-fixtures.capture-ledger:8080/exempt/status/1"],
         },
       ],
     });
@@ -249,9 +249,9 @@ describe("クロール 1 本の判断を描く", () => {
     expect(table(rendered, 2)).toEqual([
       {
         例外: "#7",
-        ホスト名: "capture-fixtures.capture-ledger",
+        ホスト名: "web-fixtures.capture-ledger",
         "URL の数": 2,
-        例: "http://capture-fixtures.capture-ledger:8080/exempt/status/1",
+        例: "http://web-fixtures.capture-ledger:8080/exempt/status/1",
       },
     ]);
     // 落とした物の表には混ぜない

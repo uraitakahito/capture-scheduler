@@ -22,9 +22,9 @@ import { datapackageOf, readWacz, textOf, type WaczMembers } from "./helpers/wac
  *     (BrowserHive WACZ Profile 1.26.0 の #random)
  *   - **flow の run** —— crawl_host に届いた `record_random`
  *
- * 撮るのは capture-fixtures の `scenarios.randomPick` (`/random/pick`)。`Math.random` を 1 度だけ、スクリプトのファイルから引く頁。
+ * 撮るのは web-fixtures の `scenarios.randomPick` (`/random/pick`)。`Math.random` を 1 度だけ、スクリプトのファイルから引く頁。
  *
- * **要る一式:** dev の BrowserHive v31.1.0 以上 (`recordRandom` を知らない版は 400 で断る)・capture-fixtures v0.36.0 以上
+ * **要る一式:** dev の BrowserHive v31.1.0 以上 (`recordRandom` を知らない版は 400 で断る)・web-fixtures v0.36.0 以上
  * (`/random/*` の頁)・`record_random` を送り、`POST /api/crawls` で `recordRandom` を受ける capture-ledger。それより前の
  * 一式では赤。
  */

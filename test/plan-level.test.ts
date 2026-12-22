@@ -21,7 +21,7 @@ import {
  *
  * ここに試験が無かった間に、`respect_robots` が `null` で届いて robots が一度も
  * 読まれない状態が出荷された。**クロールは成功し、アーカイブも正常に見えた** ——
- * capture-fixtures のフィクスチャで実際に取りに行った先を見るまで気づけなかった。
+ * web-fixtures のフィクスチャで実際に取りに行った先を見るまで気づけなかった。
  */
 
 /** BrowserHive のエンドポイントの一覧。並列度の上限になる。試験は 2 つで固定。 */
@@ -363,7 +363,7 @@ describe("robots.txt の読み方（robots-parser 3.1）", () => {
  * 名乗り・間隔の下限・壊れた行は当てない。行を選ぶ側 (組織・期限・取り消し) は capture-ledger の試験が見る。
  */
 describe("robots.txt の例外", () => {
-  /** capture-fixtures の場面と同じ形: `/exempt/` の下を全部断る。Crawl-delay は無い。 */
+  /** web-fixtures の場面と同じ形: `/exempt/` の下を全部断る。Crawl-delay は無い。 */
   const EXEMPT = "User-agent: *\nDisallow: /exempt/\n";
   const AGENT = "BrowserHive/1.0 (+https://site.test/bot)";
   const HUB = "http://m:8080/exempt/hub";

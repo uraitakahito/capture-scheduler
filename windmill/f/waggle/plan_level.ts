@@ -19,7 +19,7 @@
  * 状態は共有されない (`getState` は path と flow に紐づく)。1 段 1 回で受け入れる。
  *
  * `Crawl-delay` があれば、設定した間隔と比べて**長いほうを採る**。相手が言っている値を
- * こちらの都合で縮めない。実測: 設定 1000ms に対して capture-fixtures の `Crawl-delay: 3` が
+ * こちらの都合で縮めない。実測: 設定 1000ms に対して web-fixtures の `Crawl-delay: 3` が
  * 勝ち、間隔は 3203 / 3014 / 3006ms になった。
  *
  * ## 並列度は BrowserHive のエンドポイントの数で頭を押さえる
@@ -512,7 +512,7 @@ export async function main(
   // そのまま素通りし、falsy なので robots が一度も読まれない。
   //
   // 実測で踏んだ: `Disallow: /links/hidden` のページが取り込まれ、**クロールは成功し、
-  // アーカイブも正常に見えた**。capture-fixtures の fixture が無ければ気づけなかった。
+  // アーカイブも正常に見えた**。web-fixtures の fixture が無ければ気づけなかった。
   const respectRobots = respect_robots ?? true;
 
   const byHost = new Map<string, Candidate[]>();

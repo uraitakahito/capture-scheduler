@@ -1,5 +1,5 @@
 /**
- * e2e が触る相手 —— capture-ledger の API と IdP (手元の Floci)・capture-fixtures・Windmill。
+ * e2e が触る相手 —— capture-ledger の API と IdP (手元の Floci)・web-fixtures・Windmill。
  *
  * 既存の試験 (`crawl-level.e2e.test.ts`) が自分の中に持っている既定と同じ物を、環境変数で差し替えられる形で
  * ここに置く。宛先が 2 つ要る理由もあちらと同じ: `FIXTURES` は**取り込む側** (BrowserHive のコンテナ) が引く
@@ -20,7 +20,7 @@ export const WAGGLE = process.env["E2E_WAGGLE_URL"] ?? "http://127.0.0.1:7070";
 export const LEDGER_DIR =
   process.env["E2E_LEDGER_DIR"] ?? resolve(process.cwd(), "../capture-ledger");
 export const FIXTURES =
-  process.env["E2E_FIXTURES_URL"] ?? "http://capture-fixtures.capture-ledger:8080";
+  process.env["E2E_FIXTURES_URL"] ?? "http://web-fixtures.capture-ledger:8080";
 export const FIXTURES_HOST = process.env["E2E_FIXTURES_HOST_URL"] ?? "http://127.0.0.1:18085";
 /**
  * 取り込みを始める利用者 (手元の Floci の利用者)。capture-ledger 側でクロールの許可が要る
@@ -66,7 +66,7 @@ export const mintToken = (subject: string = SUBJECT): Promise<string> => {
   return Promise.resolve(token);
 };
 
-/** capture-fixtures の要求ログ。**query を含む URL ごと**に数える。 */
+/** web-fixtures の要求ログ。**query を含む URL ごと**に数える。 */
 export const requestCounts = async (): Promise<Record<string, number>> =>
   (await json(await fetch(`${FIXTURES_HOST}/__request-counts`))) as Record<string, number>;
 

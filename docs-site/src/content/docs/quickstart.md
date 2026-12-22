@@ -208,19 +208,19 @@ line of `doctor` below tells you; when something is missing, it prints the comma
 ```sh
 cd ../capture-scheduler
 pnpm run doctor   # runs the checks in order; all ✓ means a crawl is set up to run to the end
-pnpm run smoke    # captures a capture-fixtures page once; "撮れた" (captured) once the WACZ comes back and search finds it
+pnpm run smoke    # captures a web-fixtures page once; "撮れた" (captured) once the WACZ comes back and search finds it
 ```
 
-By default smoke captures a marked page of [capture-fixtures](https://github.com/uraitakahito/capture-fixtures)
-in the capture-ledger stack (`http://capture-fixtures.capture-ledger:8080/marked/page/smoke?tag=<tag>`).
+By default smoke captures a marked page of [web-fixtures](https://github.com/uraitakahito/web-fixtures)
+in the capture-ledger stack (`http://web-fixtures.capture-ledger:8080/marked/page/smoke?tag=<tag>`).
 The tag is new on every run and the page writes it into its title and text, so searching the ledger for
 the tag finds this run's archive and nothing older. Example names such as `example.com` are not used:
 their answers differ by network (a router may answer `127.0.0.1`).
-`dev:up` does not start capture-fixtures, so start it before smoke:
+`dev:up` does not start web-fixtures, so start it before smoke:
 
 ```sh
 cd ../capture-ledger
-pnpm run stack:up --profile capture-fixtures capture-fixtures
+pnpm run stack:up --profile web-fixtures web-fixtures
 ```
 
 If the name was looked up before it was started, it may not resolve for about a minute after the
@@ -269,7 +269,7 @@ document (`page`):
 
 ```
 点検     doctor の … 本とも ✓
-始める   POST /api/crawls → 202  crawl 545e912c-…  http://capture-fixtures.capture-ledger:8080/marked/page/smoke?tag=smokemh5k2x1fq3
+始める   POST /api/crawls → 202  crawl 545e912c-…  http://web-fixtures.capture-ledger:8080/marked/page/smoke?tag=smokemh5k2x1fq3
 待つ     running
 run      http://127.0.0.1:8000/run/01a0ba19-…?workspace=crawler
 終わり   succeeded (max_depth) —— 撮ったページ 1・6 秒
@@ -277,7 +277,7 @@ run      http://127.0.0.1:8000/run/01a0ba19-…?workspace=crawler
 合本     r1 を書いた —— 頁 3・WACZ 1 本。replayweb-player の /wacz/org/acme/crawls/545e912c-…/r1/replay.json にこの回の archive が在る
 索引     載せたアーカイブ 1 本・載らなかった 0 本・索引の件数 2
 検索     「smokemh5k2x1fq3」で archive 928d640f-… の after-load・after-capture-scripts が当たる (ページ一覧から予想した時点と同じ)
-撮れた   http://capture-fixtures.capture-ledger:8080/marked/page/smoke?tag=smokemh5k2x1fq3
+撮れた   http://web-fixtures.capture-ledger:8080/marked/page/smoke?tag=smokemh5k2x1fq3
 ```
 
 **When it fails**, smoke names the step that failed and how to fix it (the `原因` cause and
@@ -287,7 +287,7 @@ timeout, on Ctrl-C — so the next run is never blocked by a 409. To follow it i
 
 ```sh
 cd ../capture-scheduler
-pnpm run smoke http://capture-fixtures.capture-ledger:8080/links/hub   # capture a different URL (search is not checked: no known word)
+pnpm run smoke http://web-fixtures.capture-ledger:8080/links/hub   # capture a different URL (search is not checked: no known word)
 pnpm run smoke --timeout 300          # how long to wait (seconds, default 180)
 pnpm run smoke --no-doctor            # skip the checks (re-running right after a fix)
 pnpm run smoke --close-running        # on 409, close the running crawl first, then capture

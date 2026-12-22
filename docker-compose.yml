@@ -94,7 +94,7 @@ services:
   # `container build -t ts-compile-service:dev -f Containerfile .` して image: をそれに。
   # **host の 127.0.0.1:28080 にも出す。** capture-ledger は host で動き、型で落ちたクロールの
   # 誤りを取り直すときと、直し方を確かめるときに、ここを呼ぶ。macOS 26 では host の node が
-  # コンテナの subnet に TCP を張れない (doctor の capture-fixtures の注記と同じ実測) ので、
+  # コンテナの subnet に TCP を張れない (doctor の web-fixtures の注記と同じ実測) ので、
   # loopback に出すしかない。番号は、慣例の 8080 も、BrowserHive の e2e の fixtures が出す
   # 18080〜18082 も避けた。worker は今までどおり名前 (ts-compile.capture-scheduler:8080) で呼ぶ。
   #

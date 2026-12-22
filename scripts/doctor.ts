@@ -8,7 +8,7 @@
  * **直さない。** push や fga:grant を代わりに打たない —— 認可の判断と、Windmill への
  * push の確かめは人に残す。名指しするだけ。
  *
- * `--e2e` を付けると、e2e の試験が要るもの (capture-fixtures と、試験が名乗る名前の許可) も
+ * `--e2e` を付けると、e2e の試験が要るもの (web-fixtures と、試験が名乗る名前の許可) も
  * 見る。`pretest:e2e` がそれ。**vitest の中ではなくここに置く。** globalSetup が throw すると
  * vitest は必ず「No test files found, exiting with code 1」を先に出す (browserhive で実測して
  * ある)。メッセージがどれだけ良くても、読む人はまずファイルのフィルタを疑う。

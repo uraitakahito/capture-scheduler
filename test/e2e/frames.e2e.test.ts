@@ -5,16 +5,16 @@ import { FIXTURES, ledger, mintToken, requestCounts, resetFixtures } from "./hel
 /**
  * **枠の中のリンクを、本物の一式で辿る**（CAPTURE-245）。
  *
- * capture-fixtures の `/links/frameset` は、一番上の文書に `<a` を 1 つも持たず、hub の 4 本を枠の中の
+ * web-fixtures の `/links/frameset` は、一番上の文書に `<a` を 1 つも持たず、hub の 4 本を枠の中の
  * `/links/frame/menu` に置く。BrowserHive v29.1.0 は同じ origin の枠の文書からもリンクを読み、capture-ledger が
  * 規則で決め、flow が次の段を撮る。一番上の文書しか読まない一式は 1 ページで締め、leaf は 1 本も要求されない。
  *
- * 判定は capture-fixtures のリクエストログで採る —— capture-ledger は「記録したこと」しか言えない。
+ * 判定は web-fixtures のリクエストログで採る —— capture-ledger は「記録したこと」しか言えない。
  *
  * もう 1 本は、辿るよう頼んだのにリンクが 1 本も無いクロール。capture-ledger は `no_links` で締める
  * （`completed` と言うと、1 ページで黙って終わったことが緑に見える）。
  *
- * capture-ledger v0.96.0（BrowserHive v29.1.0・capture-fixtures v0.35.0 の pin）より前の一式では赤。
+ * capture-ledger v0.96.0（BrowserHive v29.1.0・web-fixtures v0.35.0 の pin）より前の一式では赤。
  */
 let api: ReturnType<typeof ledger>;
 

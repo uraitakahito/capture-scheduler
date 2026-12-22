@@ -12,7 +12,7 @@
  * capture-ledger が指す合本の `replay.json` を replayweb-player の `/wacz/<鍵>` から読んで、この回の archive が入っているかを見る
  * (`smoke/read-replay-bundle.ts`)。合本の段は capture-ledger の 200 の失敗では投げない (クロールを止めないため) ので、
  * run が緑でも合本が書けたとは限らない。続けて索引の段の答え (載らなかった 0 本・載せた 1 本以上) を照らす。
- * 既定の頁 (capture-fixtures の印付きの頁。印は撮るたびに変える) なら、その印で capture-ledger の検索を引き、
+ * 既定の頁 (web-fixtures の印付きの頁。印は撮るたびに変える) なら、その印で capture-ledger の検索を引き、
  * この回の archive の当たりの時点が、BrowserHive WACZ のページ一覧から予想した時点と同じかまで照らす
  * (`smoke/read-search.ts`)。URL を渡したときは、検索は照らさない (その頁で当たる語が分からない)。
  *
@@ -86,8 +86,8 @@ function stop(label: string, text: string): never {
   process.exit(1);
 }
 
-/** 既定で撮る capture-fixtures (capture-ledger のスタックの物。BrowserHive のコンテナがこの名前を引く)。 */
-const FIXTURES = "http://capture-fixtures.capture-ledger:8080";
+/** 既定で撮る web-fixtures (capture-ledger のスタックの物。BrowserHive のコンテナがこの名前を引く)。 */
+const FIXTURES = "http://web-fixtures.capture-ledger:8080";
 /**
  * host から見た capture-ledger のスタックの replayweb-player (compose が loopback の 8899 に出すポート)。合本の `replay.json` を
  * `/wacz/<鍵>` から読む —— ReplayWeb.page が合本を開くときと同じエンドポイントで読めるかを見る。`API` と同じく、capture-ledger の

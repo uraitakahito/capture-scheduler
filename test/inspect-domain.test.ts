@@ -25,7 +25,7 @@ afterEach(() => {
 const row = (crawlId: string, rule: number, hostname: string, pattern: string | null) => ({
   crawlId,
   startedAt: "2026-10-25T09:30:12.345Z",
-  seeds: ["http://capture-fixtures.capture-ledger:8080/links/rules"],
+  seeds: ["http://web-fixtures.capture-ledger:8080/links/rules"],
   rule,
   action: "skip" as const,
   pattern,
@@ -56,7 +56,7 @@ describe("ドメインの判断を描く", () => {
         {
           始めた: "2026-10-25 09:30",
           クロール: "5b0c0007",
-          起点: "http://capture-fixtures.capture-ledger:8080/links/rules",
+          起点: "http://web-fixtures.capture-ledger:8080/links/rules",
           規則: "1. skipped.invalid",
           ホスト名: "skipped.invalid",
           "URL の数": 2,
@@ -64,7 +64,7 @@ describe("ドメインの判断を描く", () => {
         {
           始めた: "2026-10-25 09:30",
           クロール: "5b0c0007",
-          起点: "http://capture-fixtures.capture-ledger:8080/links/rules",
+          起点: "http://web-fixtures.capture-ledger:8080/links/rules",
           規則: "1. skipped.invalid",
           ホスト名: "a.skipped.invalid",
           "URL の数": 2,
@@ -72,7 +72,7 @@ describe("ドメインの判断を描く", () => {
         {
           始めた: "2026-10-25 09:30",
           クロール: "7a1e0001",
-          起点: "http://capture-fixtures.capture-ledger:8080/links/rules",
+          起点: "http://web-fixtures.capture-ledger:8080/links/rules",
           規則: "どれにも当たらない",
           ホスト名: "skipped.invalid",
           "URL の数": 2,

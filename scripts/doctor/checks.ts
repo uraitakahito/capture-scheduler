@@ -524,7 +524,7 @@ export const CHECKS: readonly (Check & { e2eOnly?: true })[] = [
   {
     name: "host→ts-compile",
     section: SECTIONS.bringUp,
-    // **loopback で訊く** (capture-fixtures と同じ理由で、host の node はコンテナの subnet に届かない)。
+    // **loopback で訊く** (web-fixtures と同じ理由で、host の node はコンテナの subnet に届かない)。
     // capture-ledger が、型で落ちたクロールの誤りを取り直し、直し方を確かめるのに呼ぶ宛先。
     // worker→ts-compile は flow の側の宛先 (名前) を見るので、どちらか片方では足りない。
     where: `${HOST_TS_COMPILE}/healthz (capture-ledger が host から呼ぶ宛先)`,
@@ -679,7 +679,7 @@ export const CHECKS: readonly (Check & { e2eOnly?: true })[] = [
     probe: catalogFilled,
   },
   {
-    name: "capture-fixtures",
+    name: "web-fixtures",
     section: SECTIONS.e2e,
     // **loopback で訊く。** macOS 26 では Apple 署名でないバイナリ (node) が
     // コンテナの subnet へ TCP を張れず、DNS 名は引けるのに EHOSTUNREACH になる
@@ -688,15 +688,15 @@ export const CHECKS: readonly (Check & { e2eOnly?: true })[] = [
     //
     // 取り込む側 (browserhive) は今までどおり名前で引く —— そちらはコンテナ同士なので
     // 制限に当たらない。e2e の起点の URL が名前のままなのはそのため。
-    where: "127.0.0.1:18085 (取り込みは capture-fixtures.capture-ledger:8080 で引く)",
+    where: "127.0.0.1:18085 (取り込みは web-fixtures.capture-ledger:8080 で引く)",
     probe: async () =>
       (await portOpen("127.0.0.1", 18085))
         ? { ok: true }
         : {
             ok: false,
             need:
-              "capture-fixtures が待っていない → " +
-              "cd ../capture-ledger && pnpm run stack:up --profile capture-fixtures capture-fixtures",
+              "web-fixtures が待っていない → " +
+              "cd ../capture-ledger && pnpm run stack:up --profile web-fixtures web-fixtures",
           },
     e2eOnly: true,
   },

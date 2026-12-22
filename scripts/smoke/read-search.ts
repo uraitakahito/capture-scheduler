@@ -26,16 +26,16 @@ const parse = (line: string): unknown => {
   }
 };
 
-/** smoke が既定で撮る、capture-fixtures の印付きの頁の名前 (`/marked/page/:name`)。 */
+/** smoke が既定で撮る、web-fixtures の印付きの頁の名前 (`/marked/page/:name`)。 */
 export const SMOKE_PAGE = "smoke";
 
 /**
  * smoke が既定で撮る頁と、検索に使う語。
  *
- * capture-fixtures の印付きの頁は、題に `title-<名前>-<印>`、本文に `text-<名前>-<印>` を書く。**印を
+ * web-fixtures の印付きの頁は、題に `title-<名前>-<印>`、本文に `text-<名前>-<印>` を書く。**印を
  * 撮るたびに変える**ので、印で引けば、この回の archive にだけ当たる —— 前の回の取り込みが索引に
  * 残っていても混ざらない (検索は 1 回 50 件まで。同じ語の当たりが溜まると、この回が外れうる)。
- * 印は capture-fixtures の決まり (`^[a-z0-9-]{1,32}$`) に収め、`-` を含めない —— capture-ledger の解析器は `-` で
+ * 印は web-fixtures の決まり (`^[a-z0-9-]{1,32}$`) に収め、`-` を含めない —— capture-ledger の解析器は `-` で
  * 語を切るので、`-` の無い 1 語にしておけば、印そのもので引ける。
  */
 export const smokeTarget = (
