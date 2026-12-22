@@ -19,11 +19,11 @@ import { datapackageOf, readWacz } from "./helpers/wacz.js";
  * 行を `robots_exemptions` で渡すか、flow が束の名乗りと申告を運ぶか (`flow.yaml` の input_transforms)、BrowserHive が
  * 申告を受けるかは、本物を通さないと言えない。判定は 4 か所で採る:
  *
- *   - **相手が受けた要求** —— capture-fixtures の `/__request-counts`（どの頁に届いたか）と `/__requests`（名乗り）
+ *   - **相手が受けた要求** —— web-fixtures の `/__request-counts`（どの頁に届いたか）と `/__requests`（名乗り）
  *   - **capture-ledger の頁の行** —— `GET /api/crawls/:id/pages` の `robotsExemptionId` と、見送りの理由
  *   - **WACZ** —— `datapackage.json` の `browserhive:capture.robotsOverride`
  *
- * 撮るのは capture-fixtures の場面（v0.39.0 から）: `/robots.txt` が `Disallow: /exempt/` で、`/exempt/hub` が
+ * 撮るのは web-fixtures の場面（v0.39.0 から）: `/robots.txt` が `Disallow: /exempt/` で、`/exempt/hub` が
  * `/exempt/status/1`・`/exempt/status/2`・`/exempt/likes` に link を持つ。hub の行（`/exempt/hub$`・seeds）と status の行
  * （`/exempt/status/*`・links）を登録すると、撮れるのは hub と status の 2 枚で、likes は撮れない。
  *
@@ -36,12 +36,12 @@ import { datapackageOf, readWacz } from "./helpers/wacz.js";
  *     OpenFGA の `admin`（`fga:grant admin`）は、v0.122.0 から例外の編集に効かない。クロールの許可 (`idp:grant --user e2e`) も要る
  *   - capture-ledger が JWT で名乗る経路で動いていること (ヘッダで名乗る経路では、登録は 403)
  *   - robots.txt の例外を知る capture-ledger (行の API・`robots_exemptions` を送る・報告の `robotsExemptionId` を受ける)、
- *     `robotsOverride` を受ける BrowserHive、capture-fixtures v0.39.0 以上。それより前の一式では赤
+ *     `robotsOverride` を受ける BrowserHive、web-fixtures v0.39.0 以上。それより前の一式では赤
  *
  * ## 残る物
  *
  * 登録した行は、試験の終わりに取り消す。途中で落ちて行が残ると、次の登録が 409 (同じホストと型の効いている行が在る) に
- * なるので、始めに capture-fixtures のホストの効いている行を取り消す —— **この試験は、そのホストの行を自分の物として扱う。**
+ * なるので、始めに web-fixtures のホストの効いている行を取り消す —— **この試験は、そのホストの行を自分の物として扱う。**
  */
 
 /** 行が当たるホスト (`url.host` の形)。 */
@@ -115,7 +115,7 @@ const revoke = async (id: string): Promise<void> => {
   expect(res.status, await res.text()).toBe(200);
 };
 
-/** capture-fixtures のホストの、効いている行をみな取り消す。 */
+/** web-fixtures のホストの、効いている行をみな取り消す。 */
 const revokeActive = async (): Promise<void> => {
   for (const row of await listed()) {
     if (row.host === HOST && row.state === "active") await revoke(row.id);

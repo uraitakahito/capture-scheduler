@@ -10,7 +10,7 @@ pnpm run check       # push の前に走らせる検査の全部（中身は pac
 ```
 
 `pretest:e2e` が先に doctor を `--e2e` 付きで走らせ、足りないものを名指しする ——
-[クイックスタートの「確かめる」](/quickstart/#確かめる--1-本撮れるまで)の点検に、capture-fixtures と、走っている定期の回が
+[クイックスタートの「確かめる」](/quickstart/#確かめる--1-本撮れるまで)の点検に、web-fixtures と、走っている定期の回が
 無いことと、試験が名乗る手元の IdP（identity provider）の利用者 `e2e` のクロールの許可（capture-ledger で `pnpm run idp:grant --user e2e`）を足した物。立っているかだけで
 なく、クロールが最後まで走る設定かも見る —— どれかが外れていると、クロールは段の報告のところで
 初めて落ち、`running` のまま残る。全文検索もその 1 つ —— capture-ledger は OpenSearch
@@ -78,7 +78,7 @@ robots.txt が頁と同じ字で届くことも見る。
 
 最初の試験が見ているのは 5 つ:
 
-1. **capture-fixtures が `/links/hidden` を一度も受け取っていない**こと。robots.txt が禁じている
+1. **web-fixtures が `/links/hidden` を一度も受け取っていない**こと。robots.txt が禁じている
    ページで、判定は**相手のリクエストログ**から採る —— capture-ledger は「記録したこと」しか
    言わない。
 2. クロールが成功し、1 ページ以上取り込んでいること
@@ -103,12 +103,12 @@ robots.txt が頁と同じ字で届くことも見る。
    capture-ledger #226 から直るまで実際にそうなっていて、その形のクロールは上の 4 つを通る。
 
 `plan_level.ts` の `?? true` を消して配備すると、**単体と e2e が両方赤くなり**、
-e2e のほうは capture-fixtures が禁じられたページを受け取ったことを示す。この対は一度わざと
+e2e のほうは web-fixtures が禁じられたページを受け取ったことを示す。この対は一度わざと
 確かめてある: 片方しか赤くならないなら、もう片方は見ているつもりで見ていない。
 
 ### ページの中で走るもの
 
-残りの多くは、クロールがページの中で走らせる capture scripts を見る。判定はやはり capture-fixtures の
+残りの多くは、クロールがページの中で走らせる capture scripts を見る。判定はやはり web-fixtures の
 リクエストログで、query を含む URL ごとに全部の要求を数えている。
 
 - **登録済みの capture scripts は、頼んだときだけ走る。** 名指した autofetch が `/assets/hero-2x.svg` を
@@ -132,13 +132,13 @@ e2e のほうは capture-fixtures が禁じられたページを受け取った�
   その WACZ は [BrowserHive WACZ Profile](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/ja/)
   に適合する WACZ（BrowserHive WACZ）。
 - **必須の変数を渡さなければ、始める前に断る。** `400 missing variables` で、`diagnostics` に `BH0001`。クロールの行は
-  立たず、capture-fixtures に要求は届かない。宣言の形に合わない値（`.min(1)` に空の字）は `400 invalid variables`。
+  立たず、web-fixtures に要求は届かない。宣言の形に合わない値（`.min(1)` に空の字）は `400 invalid variables`。
 - **シークレットが頁に届き、記録には残らない。** 試験が `f/waggle_secrets/e2e_probe` に無作為の値を置き、その場の
   TS が `__bh.secrets.e2e_probe` の長さだけを `/plain-html?len=<長さ>` で送る。値そのものは WACZ の全 member・
   capture-ledger の答え・Windmill の run の引数のどこにも無く、`settings.secrets` に名前だけ在る。対照は、同じ値を変数で
   渡した取り込み —— そちらでは同じ探し方で WACZ に見つかる。
 - **隠すシークレットは、通信に載せても BrowserHive WACZ に残らない**（BrowserHive v29.0.0）。その場の TS が値を
-  `/echo/text?v=<値>` で送り、capture-fixtures は値を HTML で返す。値は無作為で、`%`・HTML・JSON で綴りが変わる字と、
+  `/echo/text?v=<値>` で送り、web-fixtures は値を HTML で返す。値は無作為で、`%`・HTML・JSON で綴りが変わる字と、
   乱数の 12 字（16 進）を持つ。証人は要求ログで、値がサイトに届いたことを乱数の字で確かめる。BrowserHive WACZ の
   全 member に、値の綴りも乱数の字も無く（16 進の字はどの符号化でも残るので、綴りの一覧が見落とした形も見つかる）、
   capture-ledger の `archive` は `null`、`settings.secretArchive` は `{}`、
@@ -149,7 +149,7 @@ e2e のほうは capture-fixtures が禁じられたページを受け取った�
   `secret_archive` が在り、`settings.secretArchive` に名前が在り、乱数の字が WARC に見つかる。flow が `secret_archive` を
   運び忘れると、この試験だけが赤くなる。
 - **宣言した required のシークレットが Windmill に無ければ、capture-ledger が 400 で名指し、クロールの行は立たない。**
-- **Capture scripts の Zod が、厳しい CSP のページで動く**（`zod.e2e.test.ts`）。起点は capture-fixtures の `/csp/strict`
+- **Capture scripts の Zod が、厳しい CSP のページで動く**（`zod.e2e.test.ts`）。起点は web-fixtures の `/csp/strict`
   （`script-src 'self'` で eval を禁じ、違反を `/csp/report` へ報告させる）。その場の TS が `z.object` を同期で定義し、
   `await` の後で `parse` して `/plain-html?zod=<印>` を取りに行く。印が届き、`/csp/report` は 0 回。
   対照は同じページで `await` の後に `new Function` を呼ぶ 1 本で、`/csp/report` が届く。対照も `await` の後なのは、
@@ -162,19 +162,19 @@ e2e のほうは capture-fixtures が禁じられたページを受け取った�
   ページのログの error の行に項目の名前が在る。
 - **受けない `import` の形は、compile の段でクロールごと落ちる。** `import { z as zod }` で failed、`error` に `BH0003`。
 - **頁の JS が受け取った乱数は、頼んだときだけ記録する**（`random-record.e2e.test.ts`。BrowserHive v31.1.0 以上と
-  capture-fixtures v0.36.0 以上が要る）。起点は capture-fixtures の `/random/pick`（`Math.random` を 1 度引く）。
+  web-fixtures v0.36.0 以上が要る）。起点は web-fixtures の `/random/pick`（`Math.random` を 1 度引く）。
   `recordRandom: true` なら BrowserHive WACZ に `random/values.jsonl` が在り、`browserhive:capture.random` は `recorded: true`
   で乱数の行の数が `draws` と同じ、crawl_host の段の run の引数に `record_random: true` が在る。`false` なら `recorded` は
   `false` で `skipped: "not-requested"`、`random/` は無い。
 
 ### robots.txt の例外
 
-`robots-exemptions.e2e.test.ts` は、capture-ledger の `POST /api/robots-exemptions` で行を登録し、capture-fixtures の
+`robots-exemptions.e2e.test.ts` は、capture-ledger の `POST /api/robots-exemptions` で行を登録し、web-fixtures の
 `/exempt/hub` からクロールを始める。robots.txt が断る頁（`Disallow: /exempt/`）で、`/exempt/status/1`・
-`/exempt/status/2`・`/exempt/likes` に link を持つ（capture-fixtures v0.39.0 以上）。
+`/exempt/status/2`・`/exempt/likes` に link を持つ（web-fixtures v0.39.0 以上）。
 
-- **行が無ければ、起点は理由 `robots` で見送り**、capture-fixtures には届かない。
-- **hub の行（`/exempt/hub$`・`seeds`）と status の行（`/exempt/status/*`・`links`）を登録すると**、capture-fixtures に
+- **行が無ければ、起点は理由 `robots` で見送り**、web-fixtures には届かない。
+- **hub の行（`/exempt/hub$`・`seeds`）と status の行（`/exempt/status/*`・`links`）を登録すると**、web-fixtures に
   届くのは hub と status の 2 枚で、`/exempt/likes` には届かない。`/exempt/` の下の要求はみな行の名乗りで届く。
   capture-ledger の頁の行に行の番号（`robotsExemptionId`）が残り、hub の WACZ に `browserhive:capture.robotsOverride` が在る。
 - **2 つの行を取り消した後のクロールは、また起点を見送る。**
@@ -184,7 +184,7 @@ e2e のほうは capture-fixtures が禁じられたページを受け取った�
 `webcapture/acme` の管理者にする（`authzdesk manager add webcapture/acme user:idp/<sub> --by <名>`）か、区分の編集を付ける。
 OpenFGA の `admin`（`fga:grant admin`）はもう効かず、無ければ 403 `no permission to edit robots exemptions` になる。capture-ledger が JWT で名乗る経路で動いて
 いることと、例外を知る capture-ledger と BrowserHive も要る。試験は作った行を取り消す。途中で落ちた回の行が次の登録を
-409 にしないよう、始める前に capture-fixtures のホストの効いている行も取り消す。
+409 にしないよう、始める前に web-fixtures のホストの効いている行も取り消す。
 
 ### 定期の回
 

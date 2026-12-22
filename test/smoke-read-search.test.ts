@@ -37,7 +37,7 @@ describe("smoke が撮る頁と、検索の語", () => {
     expect(query).toContain("x7k2");
   });
 
-  it("印は capture-fixtures の決まり（英小文字・数字・32 字まで）に収まり、- を含まない", () => {
+  it("印は web-fixtures の決まり（英小文字・数字・32 字まで）に収まり、- を含まない", () => {
     const { query } = smokeTarget(
       "http://fixtures.test",
       Number.MAX_SAFE_INTEGER,

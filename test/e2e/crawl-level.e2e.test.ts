@@ -34,14 +34,14 @@ import { mintToken, startKey } from "./helpers/stack.js";
  * 食い違いを隠す。CLI も無いので CI にも載らない (`wmill lint` は引数名の綴り違いも
  * 存在しない script path も素通しすることを確認済み)。
  *
- * ## 判定は capture-fixtures のリクエストログで採る
+ * ## 判定は web-fixtures のリクエストログで採る
  *
  * capture-ledger は「記録したこと」しか言わない。**相手が何を受け取ったか**は相手しか知らない。
  */
 
 const WAGGLE = process.env["E2E_WAGGLE_URL"] ?? "http://127.0.0.1:7070";
 /**
- * capture-ledger のスタックの capture-fixtures。**宛先が 2 つ要る。**
+ * capture-ledger のスタックの web-fixtures。**宛先が 2 つ要る。**
  *
  * `FIXTURES` は**取り込む側**が引く名前 —— 起点の URL に載り、
  * BrowserHive のコンテナがこれを解決する。`FIXTURES_HOST` は**この試験自身**が叩く宛先で、loopback。
@@ -51,7 +51,7 @@ const WAGGLE = process.env["E2E_WAGGLE_URL"] ?? "http://127.0.0.1:7070";
  * (実測 2026-09-20: 同じ URL に curl は 200、node は EHOSTUNREACH)。
  * **1 つの変数では両方を満たせない** —— コンテナの中から 127.0.0.1 は自分自身を指す。
  */
-const FIXTURES = process.env["E2E_FIXTURES_URL"] ?? "http://capture-fixtures.capture-ledger:8080";
+const FIXTURES = process.env["E2E_FIXTURES_URL"] ?? "http://web-fixtures.capture-ledger:8080";
 const FIXTURES_HOST = process.env["E2E_FIXTURES_HOST_URL"] ?? "http://127.0.0.1:18085";
 
 /**
@@ -102,7 +102,7 @@ const finished = async (crawlId: string): Promise<Record<string, unknown>> => {
   return got;
 };
 
-/** capture-fixtures の要求ログ。**query を含む URL ごと**に数える（404 の道も数える）。 */
+/** web-fixtures の要求ログ。**query を含む URL ごと**に数える（404 の道も数える）。 */
 const requestCounts = async (): Promise<Record<string, number>> =>
   (await json(await fetch(`${FIXTURES_HOST}/__request-counts`))) as Record<string, number>;
 
@@ -185,7 +185,7 @@ beforeAll(async () => {
 
 describe("クロールが flow を通って索引まで終わる", () => {
   it("robots が禁じたページに触れず、取り込み、合本に入り、索引に載り、検索が答える", async () => {
-    // capture-fixtures のリクエストログを白紙に戻す。ここから先に届いたものだけを見る。
+    // web-fixtures のリクエストログを白紙に戻す。ここから先に届いたものだけを見る。
     await fetch(`${FIXTURES_HOST}/__reset`, { method: "POST" });
 
     const started = await fetch(`${WAGGLE}/api/crawls`, {
@@ -195,7 +195,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
         seeds: [`${FIXTURES}/links/hub`],
         maxDepth: 1,
         maxPages: 5,
-        // capture-fixtures の robots.txt は Crawl-delay: 3 を宣言している。短い値を渡して、
+        // web-fixtures の robots.txt は Crawl-delay: 3 を宣言している。短い値を渡して、
         // 長いほうが採られること (= robots が実際に読まれていること) も同時に効かせる。
         perHostDelayMs: 500,
       }),
@@ -237,7 +237,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
     expect(state, "クロールが終わらなかった").not.toBe("running");
 
     // ── ① robots が守られたか ──────────────────────────────────────
-    // capture-fixtures の /robots.txt は /links/hidden を Disallow している。**capture-fixtures 自身が
+    // web-fixtures の /robots.txt は /links/hidden を Disallow している。**web-fixtures 自身が
     // 受け取っていないこと**を見る —— capture-ledger を見ても「記録しなかった」としか言えない。
     //
     // これを守っているのは `plan_level.ts` の `?? true` **1 か所だけ**。
@@ -402,7 +402,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
    * `scripts` を落としても、取り込みは成功しアーカイブも出る —— `complete: true` のまま。
    * その差を外から見分ける手が要る。
    *
-   * capture-fixtures の `/responsive-images` がそのための面で、fixture 自身がこう書いている:
+   * web-fixtures の `/responsive-images` がそのための面で、fixture 自身がこう書いている:
    * 「1280px・DPR 1 の取り込みは要素ごとに 1 候補しか要求しないので、`autofetch` が
    * 無ければ control の `hero.svg` しか届かない」。
    *
@@ -799,10 +799,10 @@ describe("クロールが flow を通って索引まで終わる", () => {
 });
 
 /**
- * **規則の並びで、辿る・撮るだけ・落とすを分ける。** capture-fixtures の `/links/rules` は、規則の決め方
+ * **規則の並びで、辿る・撮るだけ・落とすを分ける。** web-fixtures の `/links/rules` は、規則の決め方
  * ごとにリンクを 1 本ずつ持つ頁 (同じホストのリーフ・暦の罠・落とすドメイン・外のホスト)。
  *
- * 判定は 3 か所で見る。**相手が受け取った物**は capture-fixtures のリクエストログ、**取りに行ったが届かな
+ * 判定は 3 か所で見る。**相手が受け取った物**は web-fixtures のリクエストログ、**取りに行ったが届かな
  * かった物** (外の 2 本はどちらも `.invalid` で、相手のログには来ない) は capture-ledger に載った失敗、**capture-ledger が決めた物**は
  * 判断のエンドポイントと、それを Windmill で描く調べ物の script。
  */

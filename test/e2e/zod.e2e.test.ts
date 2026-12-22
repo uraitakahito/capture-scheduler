@@ -10,7 +10,7 @@ import { readWacz, textOf } from "./helpers/wacz.js";
  * ts-compile-service の単体は `node:vm` で組み上げの形を見る。本物の CSP に投げられないか、相手のサイトへ
  * 違反の報告が飛ばないか、BrowserHive が終わりを待てるかは、本物を通さないと言えない。
  *
- * 判定は 2 か所で採る。相手が何を受け取ったかは capture-fixtures のリクエストログ、ページの中で何が起きたかは
+ * 判定は 2 か所で採る。相手が何を受け取ったかは web-fixtures のリクエストログ、ページの中で何が起きたかは
  * capture-ledger の `GET /api/crawls/:id/pages/:page/log` (BrowserHive の答えのログ)。
  *
  * ## `await` の後で動かす
@@ -24,7 +24,7 @@ import { readWacz, textOf } from "./helpers/wacz.js";
  * 分けられない。Capture scripts の中で待ち、対照で届くことを示す。
  */
 
-/** `/csp/strict` の報告のエンドポイント (capture-fixtures の `CSP_REPORT.path`) */
+/** `/csp/strict` の報告のエンドポイント (web-fixtures の `CSP_REPORT.path`) */
 const CSP_REPORT = "/csp/report";
 
 /** 報告がブラウザから届くまでの間 */

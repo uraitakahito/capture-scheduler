@@ -1,6 +1,6 @@
 # docs-site も同じ workspace に入れる。lockfile を 1 本にしておかないと、
 # 「root は pnpm、docs-site は npm」という状態が残り、install が 2 回要る
-# (capture-fixtures がその形。capture-ledger はこちら)。
+# (web-fixtures がその形。capture-ledger はこちら)。
 packages:
   - "docs-site"
 
@@ -52,6 +52,10 @@ minimumReleaseAge: 4320
 #             上げるときに `npm view windmill-cli@<版> dependencies.esbuild` を見て、0.28.0 で
 #             なければこの行を消す。
 overrides:
+  # hast-util が parse5 8.1.1 以上を使うようになったら外す。
+  "parse5@7": "^8.1.1"
+  # svgo と css-select が css-what 8.1 以上を要求するようになったら外す。
+  "css-what@<8.1.0": "8.1.0"
   "windmill-cli>esbuild@0.28.0": "^0.28.1"
 
   # @expressive-code/core 0.44.2（2026-10-11 の時点で最新。starlight が連れてくる）が、

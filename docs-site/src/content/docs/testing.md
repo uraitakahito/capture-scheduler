@@ -10,7 +10,7 @@ pnpm run check       # every check to run before pushing (the list is package.js
 ```
 
 `pretest:e2e` runs doctor with `--e2e` first and names what is missing — the checks of
-[the quickstart's "Check it"](/quickstart/#check-it-take-one-capture), plus capture-fixtures, no
+[the quickstart's "Check it"](/quickstart/#check-it-take-one-capture), plus web-fixtures, no
 scheduled run in progress, and the crawl permission for `e2e`, the local IdP (identity provider) user the test signs in as (`pnpm run idp:grant --user e2e` in capture-ledger). It checks not just that things are up but that a crawl can run to the end — miss any of
 these and a crawl fails only at its level report, staying `running`. Full-text search is part of
 that: capture-ledger does not start without OpenSearch (`CAPTURE_LEDGER_OPENSEARCH_URL`, which its
@@ -92,7 +92,7 @@ robots.txt under `browser.userAgent` from `GET /status`, and fails the level whe
 
 The first one asserts five things:
 
-1. **capture-fixtures never received `/links/hidden`**, which its robots.txt disallows. The
+1. **web-fixtures never received `/links/hidden`**, which its robots.txt disallows. The
    verdict comes from the _other end's_ request log, because the ledger can only
    say what it recorded.
 2. the crawl succeeded and captured at least one page
@@ -120,13 +120,13 @@ The first one asserts five things:
    #226 until it was fixed, and such a crawl passes the first four.
 
 Breaking `?? true` in `plan_level.ts` and deploying turns **both** the unit test
-and the e2e red, and the e2e shows capture-fixtures receiving the forbidden page. That pair
+and the e2e red, and the e2e shows web-fixtures receiving the forbidden page. That pair
 was checked once on purpose: if only one layer goes red, the other is watching
 something it thinks it is watching and is not.
 
 ### What runs inside the page
 
-Most of the rest look at the capture scripts a crawl runs in the page, again from capture-fixtures' request
+Most of the rest look at the capture scripts a crawl runs in the page, again from web-fixtures' request
 log, which counts every request by its full URL, query string included.
 
 - **Registered capture scripts run, and only when asked.** Named, autofetch requests
@@ -155,7 +155,7 @@ log, which counts every request by its full URL, query string included.
   [BrowserHive WACZ Profile](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/)
   (a BrowserHive WACZ).
 - **A required variable left out is refused before the crawl starts.** `400 missing variables` with
-  `BH0001` in `diagnostics`; no crawl row is created and capture-fixtures receives nothing. A value that
+  `BH0001` in `diagnostics`; no crawl row is created and web-fixtures receives nothing. A value that
   does not fit the declaration (an empty string for `.min(1)`) is `400 invalid variables`.
 - **A secret reaches the page and leaves no trace in the records.** The test puts a random value in
   `f/waggle_secrets/e2e_probe`; the inline script sends only the length of `__bh.secrets.e2e_probe`
@@ -164,7 +164,7 @@ log, which counts every request by its full URL, query string included.
   control is a capture that sends the same value as a variable — the same search finds it in that
   WACZ.
 - **A hidden secret sent over the network leaves no trace in the BrowserHive WACZ** (BrowserHive
-  v29.0.0). The inline script sends the value as `/echo/text?v=<value>`, and capture-fixtures sends it
+  v29.0.0). The inline script sends the value as `/echo/text?v=<value>`, and web-fixtures sends it
   back in HTML. The value is random, has characters that change under `%`, HTML and JSON encoding, and
   carries a random 12-character hex nonce. The witness is the request log: the nonce shows the value
   reached the site. Neither the value's spellings nor the nonce is in any member of the BrowserHive
@@ -180,7 +180,7 @@ log, which counts every request by its full URL, query string included.
 - **A required secret missing from Windmill is refused by the ledger with a 400 that names it, and
   no crawl row is created.**
 - **Zod in a capture script works on a page with a strict CSP** (`zod.e2e.test.ts`). The seed is
-  capture-fixtures' `/csp/strict`, whose `script-src 'self'` forbids eval and reports violations to
+  web-fixtures' `/csp/strict`, whose `script-src 'self'` forbids eval and reports violations to
   `/csp/report`. An inline script defines a `z.object` synchronously, calls `parse` after an `await`,
   then fetches `/plain-html?zod=<mark>`. The mark arrives and `/csp/report` is hit 0 times. The control
   is a capture script on the same page that calls `new Function` after an `await`, and its report does arrive.
@@ -196,7 +196,7 @@ log, which counts every request by its full URL, query string included.
 - **An `import` in a form that is not accepted fails the crawl at compile**: `import { z as zod }`
   ends failed with `BH0003` in `error`.
 - **The random values the page's JavaScript receives are recorded only when asked** (`random-record.e2e.test.ts`;
-  needs BrowserHive v31.1.0 or later and capture-fixtures v0.36.0 or later). The seed is capture-fixtures'
+  needs BrowserHive v31.1.0 or later and web-fixtures v0.36.0 or later). The seed is web-fixtures'
   `/random/pick`, which draws once with `Math.random`. With `recordRandom: true` the BrowserHive WACZ has
   `random/values.jsonl`, `browserhive:capture.random` is `recorded: true` with as many draw lines as `draws`, and the
   crawl_host step's run arguments carry `record_random: true`. With `false`, `recorded` is `false` with
@@ -205,12 +205,12 @@ log, which counts every request by its full URL, query string included.
 ### robots.txt exemptions
 
 `robots-exemptions.e2e.test.ts` registers rows through capture-ledger's `POST /api/robots-exemptions` and
-starts crawls from capture-fixtures' `/exempt/hub`, which robots.txt forbids (`Disallow: /exempt/`) and which
-links to `/exempt/status/1`, `/exempt/status/2` and `/exempt/likes` (capture-fixtures v0.39.0 or later).
+starts crawls from web-fixtures' `/exempt/hub`, which robots.txt forbids (`Disallow: /exempt/`) and which
+links to `/exempt/status/1`, `/exempt/status/2` and `/exempt/likes` (web-fixtures v0.39.0 or later).
 
-- **With no row, the seed is skipped** with the reason `robots`, and capture-fixtures never receives it.
+- **With no row, the seed is skipped** with the reason `robots`, and web-fixtures never receives it.
 - **With a row for the hub (`/exempt/hub$`, `seeds`) and one for the status pages (`/exempt/status/*`,
-  `links`)**, capture-fixtures receives the hub and the two status pages and never `/exempt/likes`. Every
+  `links`)**, web-fixtures receives the hub and the two status pages and never `/exempt/likes`. Every
   request under `/exempt/` carries the rows' User-Agent. The ledger's page rows name the row
   (`robotsExemptionId`), and the hub's WACZ has `browserhive:capture.robotsOverride`.
 - **After both rows are revoked, the next crawl skips the seed again.**
@@ -222,7 +222,7 @@ tenant `webcapture/acme` (`authzdesk manager add webcapture/acme user:idp/<sub> 
 edit on the area. OpenFGA's `admin` (`fga:grant admin`) no longer grants this; without it the API answers
 403 `no permission to edit robots exemptions`. capture-ledger must take its identity from JWTs, and the stack needs a
 capture-ledger and a BrowserHive that know exemptions. The test revokes the rows it made; it also revokes
-any active row on the capture-fixtures host before it starts, so that a row left by a failed run does not
+any active row on the web-fixtures host before it starts, so that a row left by a failed run does not
 turn the next registration into a 409.
 
 ### The exemptions screen follows authzdesk

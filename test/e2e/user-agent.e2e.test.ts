@@ -20,12 +20,12 @@ import { readWacz, settingsOf } from "./helpers/wacz.js";
  * 単体で見えるのは「crawl_host が要求に載せる形」までで、flow が `user_agent` を運ぶか (`flow.yaml` の input_transforms)、
  * 次の段にも配られるか、BrowserHive が `{chrome}` を解くかは、本物を通さないと言えない。判定は 3 か所で採る:
  *
- *   - **相手が見た字** —— capture-fixtures のリクエストログ (`/__requests`)。robots.txt (`plan_level` が取る) も、頁と同じ字で
+ *   - **相手が見た字** —— web-fixtures のリクエストログ (`/__requests`)。robots.txt (`plan_level` が取る) も、頁と同じ字で
  *     届く (CAPTURE-508。前は Bun の既定の名乗りで取っていた)
  *   - **capture-ledger の行** —— `GET /api/crawls/:id` の `userAgent` (打った字)
  *   - **WACZ** —— `datapackage.json` の `settings.userAgent` (解いた字)
  *
- * `sec-ch-ua` はここでは見られない。capture-fixtures は http で、Chromium は secure context にしか送らない。
+ * `sec-ch-ua` はここでは見られない。web-fixtures は http で、Chromium は secure context にしか送らない。
  */
 
 interface Logged {

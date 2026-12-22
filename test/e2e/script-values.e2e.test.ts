@@ -28,7 +28,7 @@ import {
  * (`flow.yaml` の input_transforms) と、頁の中の受け皿 (`defineParams` が読む `__bh.vars` と `__bh.secrets`)
  * に届くかは、本物を通さないと言えない。判定は 3 か所で採る:
  *
- *   - **頁の中に届いたか** —— その場の TS が印を capture-fixtures に送る。相手のリクエストログで見る
+ *   - **頁の中に届いたか** —— その場の TS が印を web-fixtures に送る。相手のリクエストログで見る
  *   - **capture-ledger の行** —— `GET /api/crawls/:id` の `variables` (値) と `secrets` (名前と path と `archive`)
  *   - **BrowserHive WACZ** —— `datapackage.json` の `browserhive:capture.settings.variables` (値) と
  *     `browserhive:capture.settings.secrets` (名前だけ)。シークレットの値は **全 member のどこにも無い**。
@@ -56,7 +56,7 @@ const sendsSecretLength = (name: string): string =>
   `(() => {\n  void fetch("/plain-html?len=" + String(globalThis.__bh.secrets.${name} ?? "").length);\n})();\n`;
 
 /**
- * シークレットの値を**通信に載せる**。capture-fixtures の `/echo/text?v=` は値を HTML で返すので、値は要求の URL と
+ * シークレットの値を**通信に載せる**。web-fixtures の `/echo/text?v=` は値を HTML で返すので、値は要求の URL と
  * 応答の本文の両方に載る。応答を読み切るまで待つ (BrowserHive は Promise の終わりを待つ)。
  */
 const sendsSecret = (name: string): string =>

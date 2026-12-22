@@ -203,20 +203,20 @@ pnpm run idp:grant
 ```sh
 cd ../capture-scheduler
 pnpm run doctor   # 点検を順に。全部 ✓ なら、クロールが最後まで走る設定になっている
-pnpm run smoke    # capture-fixtures の頁を 1 本撮り、WACZ を取り出せて検索に当たれば「撮れた」
+pnpm run smoke    # web-fixtures の頁を 1 本撮り、WACZ を取り出せて検索に当たれば「撮れた」
 ```
 
 smoke が既定で撮るのは、capture-ledger のスタックにいる
-[capture-fixtures](https://github.com/uraitakahito/capture-fixtures) の印付きの頁
-（`http://capture-fixtures.capture-ledger:8080/marked/page/smoke?tag=<印>`）。印は撮るたびに変わり、頁は
+[web-fixtures](https://github.com/uraitakahito/web-fixtures) の印付きの頁
+（`http://web-fixtures.capture-ledger:8080/marked/page/smoke?tag=<印>`）。印は撮るたびに変わり、頁は
 それを題と本文に書くので、capture-ledger の検索をその印で引けば、この回の archive にだけ当たる（前の回の取り込みは
 混ざらない）。`example.com` のような例示の名前は、
-ネットワークによって答えが変わる（ルータが `127.0.0.1` を返すことがある）ので使わない。capture-fixtures は
+ネットワークによって答えが変わる（ルータが `127.0.0.1` を返すことがある）ので使わない。web-fixtures は
 `dev:up` では立ち上がらないので、smoke の前に立ち上げておく:
 
 ```sh
 cd ../capture-ledger
-pnpm run stack:up --profile capture-fixtures capture-fixtures
+pnpm run stack:up --profile web-fixtures web-fixtures
 ```
 
 立ち上げる前にその名前を引いていると、立ち上げてから 1 分ほど引けないことがある（「無い」という答えを
@@ -261,7 +261,7 @@ BrowserHive WACZ（[BrowserHive WACZ Profile](https://uraitakahito.github.io/bro
 
 ```
 点検     doctor の … 本とも ✓
-始める   POST /api/crawls → 202  crawl 545e912c-…  http://capture-fixtures.capture-ledger:8080/marked/page/smoke?tag=smokemh5k2x1fq3
+始める   POST /api/crawls → 202  crawl 545e912c-…  http://web-fixtures.capture-ledger:8080/marked/page/smoke?tag=smokemh5k2x1fq3
 待つ     running
 run      http://127.0.0.1:8000/run/01a0ba19-…?workspace=crawler
 終わり   succeeded (max_depth) —— 撮ったページ 1・6 秒
@@ -269,7 +269,7 @@ run      http://127.0.0.1:8000/run/01a0ba19-…?workspace=crawler
 合本     r1 を書いた —— 頁 3・WACZ 1 本。replayweb-player の /wacz/org/acme/crawls/545e912c-…/r1/replay.json にこの回の archive が在る
 索引     載せたアーカイブ 1 本・載らなかった 0 本・索引の件数 2
 検索     「smokemh5k2x1fq3」で archive 928d640f-… の after-load・after-capture-scripts が当たる (ページ一覧から予想した時点と同じ)
-撮れた   http://capture-fixtures.capture-ledger:8080/marked/page/smoke?tag=smokemh5k2x1fq3
+撮れた   http://web-fixtures.capture-ledger:8080/marked/page/smoke?tag=smokemh5k2x1fq3
 ```
 
 **撮れなかったら**、smoke が落ちた段と直し方を言う（`原因` と `直す` の 2 行）。言われた手を直して
@@ -279,7 +279,7 @@ smoke をもう一度。自分が始めたクロールは、失敗しても時�
 
 ```sh
 cd ../capture-scheduler
-pnpm run smoke http://capture-fixtures.capture-ledger:8080/links/hub   # 撮る URL を変える（当たる語が分からないので、検索は照らさない）
+pnpm run smoke http://web-fixtures.capture-ledger:8080/links/hub   # 撮る URL を変える（当たる語が分からないので、検索は照らさない）
 pnpm run smoke --timeout 300          # 待つ上限（秒。既定 180）
 pnpm run smoke --no-doctor            # 点検を飛ばす（直した直後の撮り直し）
 pnpm run smoke --close-running        # 409 のとき、走っている 1 本を締めてから撮る
