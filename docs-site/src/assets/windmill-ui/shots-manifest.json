@@ -6,6 +6,9 @@
     "deviceScaleFactor": 1
   },
   "takenAt": "2026-11-11T14:41:11.061Z",
+  "retaken": {
+    "09-flow-detail.png": "2026-12-23T22:06:40Z"
+  },
   "prerequisites": [
     "スタックが起動していること",
     "run 履歴に crawl_level の成功が 1 本あること",

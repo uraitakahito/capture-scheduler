@@ -56,6 +56,8 @@ interface Disclosed {
   id: string;
   nonce: string;
   digest: string;
+  /** コードだけから作った SHA-256（16 進だけ）。flow が BrowserHive に送る `sha256` と同じ値。 */
+  jsSha256: string;
 }
 
 const probe = (
@@ -121,7 +123,9 @@ describe("中身をアーカイブに残さない capture scripts", () => {
     };
     const hidden = [after, before].map((p) => ({ ...p, alias: aliasOf(p) }));
     expect(hidden.map(({ alias }) => alias).sort()).toEqual(["hidden-1", "hidden-2"]);
-    expect(rows.find((r) => r.id === `inline-${shown.name}`)?.alias ?? null).toBeNull();
+    const shownRow = rows.find((r) => r.id === `inline-${shown.name}`);
+    expect(shownRow, `クロールの行に inline-${shown.name} が無い`).toBeDefined();
+    expect(shownRow?.alias ?? null).toBeNull();
 
     // ③ WACZ: 隠した 2 つは別名と指紋だけ。印も名前も、全 member のどこにも無い
     const archive = await api.archiveOf(seed, String(got["startedAt"]));
@@ -151,6 +155,10 @@ describe("中身をアーカイブに残さない capture scripts", () => {
     // 対照: 隠さない 1 本は、同じ探し方で、コードも名前も見つかる
     expect(membersContaining(members, shown.mark)).toContain("behaviors/custom.jsonl");
     expect(membersContaining(members, shown.name)).toContain("behaviors/custom.jsonl");
+    // 圧縮した WARC も解いて探せている。走った証の要求は、必ず WARC に残る
+    expect(membersContaining(members, "ran=shown")).toContainEqual(
+      expect.stringMatching(/\.warc\.gz$/),
+    );
 
     // ④ 後から示す: capture-ledger が出した原本と乱数だけで、アーカイブの指紋を作り直せる
     const parent = await mkdtemp(join(tmpdir(), "hidden-scripts-e2e-"));
@@ -182,6 +190,13 @@ describe("中身をアーカイブに残さない capture scripts", () => {
         // 乱数は、受け取った人に推し量りを確かめさせる物。アーカイブにも API の答えにも無い
         expect(membersContaining(members, nonce), "乱数が WACZ に残っている").toEqual([]);
         expect(JSON.stringify(got), "capture-ledger の答えに乱数が在る").not.toContain(nonce);
+        // コードだけの hash が在ると、乱数を持たない人もコードの推し量りを確かめられる
+        const plain = String(row?.jsSha256);
+        expect(plain).toBe(createHash("sha256").update(code).digest("hex"));
+        expect(
+          membersContaining(members, plain),
+          "コードだけから作った SHA-256 が WACZ に残っている",
+        ).toEqual([]);
       }
     } finally {
       await rm(parent, { recursive: true, force: true });

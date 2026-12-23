@@ -205,10 +205,12 @@ log, which counts every request by its full URL, query string included.
 - **Capture scripts whose code is kept out of the archive leave only an alias and a digest, and can be shown later**
   (`hidden-scripts.e2e.test.ts`; needs BrowserHive v35.1.0 or later and capture-ledger v0.130.0 or later). One crawl
   carries two hidden inline scripts, one after load and one before navigation, and one that is not hidden. Each has a
-  random mark in its code and in its name. No member of the BrowserHive WACZ holds the marks or names of the two hidden
-  ones, and their lines have only `id` (`hidden-1` and so on) and `digest`. The third is found by the same search. The
-  ledger's `pnpm run capture-scripts disclose` then writes the code and the random values, and the SHA-256 made from
-  the two equals the `digest`.
+  random mark in its code and in its name. The requests web-fixtures received first show that all three ran. No member of
+  the BrowserHive WACZ holds the marks or names of the two hidden ones, and their lines have only `profile`, `id`
+  (`hidden-1` and so on) and `digest`. The third is found by the same search. The ledger's
+  `pnpm run capture-scripts disclose` then writes the code and the random values, and the SHA-256 made from the two
+  equals the `digest`. Neither the random values nor a SHA-256 of the code alone is anywhere in the WACZ, and the random
+  values are not in the API's answer.
 
 ### robots.txt exemptions
 
