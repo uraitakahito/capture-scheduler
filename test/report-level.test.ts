@@ -114,10 +114,10 @@ describe("報告の送り方", () => {
 });
 
 /**
- * robots.txt の例外 (t-6bc6)。`plan_level` が外して通した頁の結果に、行の番号を付けて報告する。付けるのは flow の式では
- * なくここ。例外を知らない capture-ledger は知らない欄を 400 で断るので、外した頁が無ければ本文は今までと同じ。
+ * robots.txt の例外 (t-6bc6)。`plan_level` が外して通したページの結果に、行の番号を付けて報告する。付けるのは flow の式では
+ * なくここ。例外を知らない capture-ledger は知らない欄を 400 で断るので、外したページが無ければ本文は今までと同じ。
  */
-describe("robots.txt を例外で外した頁", () => {
+describe("robots.txt を例外で外したページ", () => {
   const RESULTS = [
     ...CAPTURED,
     { url: "http://m/exempt/status/1", status: "captured" as const, taskId: "t2" },
@@ -131,7 +131,7 @@ describe("robots.txt を例外で外した頁", () => {
     return String(seen[0]!.init.body);
   };
 
-  it("外した頁が無ければ（空・null・undefined・渡さない）、本文は今までと 1 字も変わらない", async () => {
+  it("外したページが無ければ（空・null・undefined・渡さない）、本文は今までと 1 字も変わらない", async () => {
     const before = JSON.stringify({ depth: 1, results: RESULTS, compiled: SENT });
     expect(await bodyWith()).toBe(before);
     expect(await bodyWith([])).toBe(before);
@@ -139,7 +139,7 @@ describe("robots.txt を例外で外した頁", () => {
     expect(await bodyWith(undefined)).toBe(before);
   });
 
-  it("外した頁の結果にだけ robotsExemptionId を付ける（撮れた頁も、失敗した頁も）", async () => {
+  it("外したページの結果にだけ robotsExemptionId を付ける（撮れたページも、失敗したページも）", async () => {
     const body = JSON.parse(
       await bodyWith([
         { url: "http://m/exempt/status/1", exemptionId: "7" },

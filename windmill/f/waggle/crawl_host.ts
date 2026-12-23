@@ -118,13 +118,13 @@ export interface CaptureSettings {
    */
   secretArchive?: Record<string, "keep">;
   /**
-   * 頁の JS が受け取った乱数 (`Math.random`・`crypto.getRandomValues`・`crypto.randomUUID`) を記録するか
+   * ページの JS が受け取った乱数 (`Math.random`・`crypto.getRandomValues`・`crypto.randomUUID`) を記録するか
    * (BrowserHive v31.1.0 の `recordRandom`)。乱数の記録は BrowserHive WACZ の `random/values.jsonl` に入る。
    * 真のときだけ鍵を送る —— 偽は省いたのと同じで、それより前の BrowserHive は知らない欄を 400 で断る。
    */
   recordRandom?: boolean;
   /**
-   * robots.txt を例外で外した頁の申告 (URL → 申告)。`plan_level` がホストの束に載せた物で、**その URL の要求にだけ**
+   * robots.txt を例外で外したページの申告 (URL → 申告)。`plan_level` がホストの束に載せた物で、**その URL の要求にだけ**
    * `robotsOverride` として付ける。BrowserHive は確かめずに BrowserHive WACZ の `datapackage.json`
    * (`browserhive:capture.robotsOverride`) に書く。付けるのは `formats.wacz` が真のときだけ —— WACZ の無い要求に
    * 付けると BrowserHive は 400 で断る (書く先が無い)。
@@ -229,10 +229,10 @@ const BUSY_RETRY: BusyRetry = { minMs: 500, maxMs: 1500 };
  * v9 までは同じ事故が `timeout` や `internal` を名乗っていたので、ここで再試行されていた。
  *
  * `policy` (方針を守れなかった。BrowserHive v18.0.0 から) も**入れない**。`deny` に当たる WebSocket を
- * 開く頁は、撮り直しても同じ WebSocket を開き、止められない handshake が相手にもう 1 回届く。
+ * 開くページは、撮り直しても同じ WebSocket を開き、止められない handshake が相手にもう 1 回届く。
  *
- * `renderer_crashed` (主の頁の renderer が落ちた。BrowserHive v28.0.0 から) も**入れない**。メモリ切れが多く、
- * 同じ頁は同じ所で落ちる (2026-11-07 の実測で 3 回とも)。撮り直すと、落ちる頁に相手へのアクセスが 1 回増える。
+ * `renderer_crashed` (主のページの renderer が落ちた。BrowserHive v28.0.0 から) も**入れない**。メモリ切れが多く、
+ * 同じページは同じ所で落ちる (2026-11-07 の実測で 3 回とも)。撮り直すと、落ちるページに相手へのアクセスが 1 回増える。
  * v27 までは同じ事故が `timeout` を名乗っていたので、ここで再試行されていた。
  */
 const MAX_ATTEMPTS = 2;
@@ -612,7 +612,7 @@ const captureOne = async (
     // 在れば BrowserHive はここへ押し出し、自前の保管庫へは書かない。
     ...(capture.artifactSink === undefined ? {} : { artifactSink: capture.artifactSink }),
     // クロールごとの値。変数は受け皿の `__bh.vars` (capture scripts は `defineParams` で読む)、シークレットは
-    // `__bh.secrets` で頁に届く。値を WARC に残すシークレットは `secretArchive` (送る secrets に在る名前だけ)。
+    // `__bh.secrets` でページに届く。値を WARC に残すシークレットは `secretArchive` (送る secrets に在る名前だけ)。
     // 空なら鍵ごと送らない。
     ...bagOf("variables", capture.variables),
     ...bagOf("secrets", capture.secrets),
@@ -623,8 +623,8 @@ const captureOne = async (
       : { userAgent: capture.userAgent }),
     // 乱数を記録するか。真のときだけ送る (偽なら鍵ごと省く。v31.1.0 より前の BrowserHive は知らない欄を 400 で断る)。
     ...(capture.recordRandom === true ? { recordRandom: true } : {}),
-    // robots.txt を例外で外した頁の申告。そのまま渡す。WACZ を撮らない要求には付けない (BrowserHive は 400 で断る。
-    // 申告の行き先は WACZ だけ)。外したことは、capture-ledger の頁の行にも残る (`report_level`)。
+    // robots.txt を例外で外したページの申告。そのまま渡す。WACZ を撮らない要求には付けない (BrowserHive は 400 で断る。
+    // 申告の行き先は WACZ だけ)。外したことは、capture-ledger のページの行にも残る (`report_level`)。
     ...(robotsOverride !== undefined && capture.formats.wacz ? { robotsOverride } : {}),
   };
 
@@ -818,12 +818,12 @@ export async function main(
    */
   secret_archive?: Record<string, "keep"> | null,
   /**
-   * 頁の JS が受け取った乱数を記録するか。capture-ledger が**必ず送る** (頼まれていなければ `false`)。真偽でなければ
+   * ページの JS が受け取った乱数を記録するか。capture-ledger が**必ず送る** (頼まれていなければ `false`)。真偽でなければ
    * (`null` を含む) 取り違えなので投げる (`askedRecordRandom`)。
    */
   record_random?: boolean | null,
   /**
-   * robots.txt を例外で外した頁の申告 (URL → 申告)。`plan_level` がホストの束に載せ、flow が運ぶ。外した頁の無い
+   * robots.txt を例外で外したページの申告 (URL → 申告)。`plan_level` がホストの束に載せ、flow が運ぶ。外したページの無い
    * ホストと、行を送らない古い capture-ledger からは `null` で届くので、「無い」と読む (`given`)。
    */
   robots_overrides?: Record<string, RobotsOverride> | null,

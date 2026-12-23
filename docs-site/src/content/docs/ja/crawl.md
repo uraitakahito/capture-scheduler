@@ -51,8 +51,8 @@ capture-ledger は段ごとに **段の鍵**（Windmill の job の id）を決�
 
 `replay_bundle_level` も報告の後に走る。段の深さ（`depth`）を capture-ledger の `POST /api/crawls/:id/replay-bundle`
 に送ると、capture-ledger がクロールの**合本**を新しい版として保管庫の `org/<組織>/crawls/<クロール>/r<版>/` に書く
-—— そのクロールのそれまでの WACZ を全部並べた `replay.json` と、その頁の行の `pages.json` の組。replayweb-player と
-capture-player は `replay.json` を 1 つのアーカイブとして開くので、ある WACZ の頁から別の WACZ の頁へリンクで行ける。どの WACZ を
+—— そのクロールのそれまでの WACZ を全部並べた `replay.json` と、そのページの行の `pages.json` の組。replayweb-player と
+capture-player は `replay.json` を 1 つのアーカイブとして開くので、ある WACZ のページから別の WACZ のページへリンクで行ける。どの WACZ を
 入れるかと版の番号は capture-ledger が決め、`depth` は記録されるだけ。`index_level` より前に置くのは、合本が
 OpenSearch に頼らないから —— 索引の段が落ちても合本は書かれる。
 
@@ -121,14 +121,14 @@ subnet に届かないので、loopback に出す）。この宛先は、bootstr
 `test/plan-level.test.ts` に両側の試験があるのは、「robots があれば常に robots を採る」
 実装が片側の試験を通ってしまうから。
 
-2 つ目の `Math.max` は、[robots.txt の例外](#robotstxt-の例外)のための下限。この段で、robots.txt が断った頁を
+2 つ目の `Math.max` は、[robots.txt の例外](#robotstxt-の例外)のための下限。この段で、robots.txt が断ったページを
 1 枚でも例外で撮るホストは、間隔を 2000ms より短くしない —— クロールの頼みがそれより短くても（API は 0 も
-受ける）。そういう頁の無いホストは、上で決めた間隔のまま。
+受ける）。そういうページの無いホストは、上で決めた間隔のまま。
 
 ## robots.txt の例外
 
 組織の admin は、capture-ledger に **robots.txt の例外**を登録できる: ホスト・path の型・範囲（`seeds` か
-`links`）・そのホストで名乗る User-Agent。行に当たる頁は、robots.txt が断っていても撮る。**判じるのは今までどおり
+`links`）・そのホストで名乗る User-Agent。行に当たるページは、robots.txt が断っていても撮る。**判じるのは今までどおり
 `plan_level` の 1 か所。** どの行がこのクロールのこの段に効きうるか（組織・期限・取り消し・人か機械か・残りの枚数）は
 capture-ledger が決め、flow の入力 `robots_exemptions` で渡す。行ごとに、この段で外してよい残りの枚数
 （`remaining`）と、WACZ に書く申告（`declaration`）が付く。例外を知らない capture-ledger は何も送らず、入力は
@@ -137,15 +137,15 @@ capture-ledger が決め、flow の入力 `robots_exemptions` で渡す。行ご
 ホストごとに、この段で効く行は、`host` が同じで、`scope` が `links` か、深さ 0 の `seeds` の行（このために flow は
 `depth` を `plan_level` に渡す）。その上で:
 
-- **robots.txt は今までどおり取って読み、`Crawl-delay` も効く。** 行が外すのは、robots.txt が断った頁だけ。
-  断っていない頁には何も付けない。robots.txt を読めなかったホストの頁にも付けない。
-- **断られた頁は、URL が行の `pathPattern` に当たり、その行の枚数が残っていれば通す。** 型は robots-parser に
+- **robots.txt は今までどおり取って読み、`Crawl-delay` も効く。** 行が外すのは、robots.txt が断ったページだけ。
+  断っていないページには何も付けない。robots.txt を読めなかったホストのページにも付けない。
+- **断られたページは、URL が行の `pathPattern` に当たり、その行の枚数が残っていれば通す。** 型は robots-parser に
   1 行の規則（`Disallow: <型>`）として読ませるので、`*` と末尾の `$` の意味は robots.txt と同じ。当たる行が
   いくつも在れば、型の長い行、次に番号の若い行。残りの尽きた行は飛ばして、当たる次の行を見る。1 枚通すたびに、
   その行の残りを 1 減らす。
-- **断られて、どの行にも当たらない頁は、今までどおり理由 `robots` で見送る。** 当たる行は在るが、どれも残りが
-  尽きている頁は `robots-exemption-limit` で見送る。
-- **そのホストは、行の名乗りで撮る** —— 断られていない頁も含めて。robots.txt もその名乗りで照らす
+- **断られて、どの行にも当たらないページは、今までどおり理由 `robots` で見送る。** 当たる行は在るが、どれも残りが
+  尽きているページは `robots-exemption-limit` で見送る。
+- **そのホストは、行の名乗りで撮る** —— 断られていないページも含めて。robots.txt もその名乗りで照らす
   （[クロールごとの User-Agent](#クロールごとの-user-agent)）。
 - **例外で 1 枚でも撮ったホストの間隔は 2000ms 以上**（上の節）。
 
@@ -156,15 +156,15 @@ capture-ledger が決め、flow の入力 `robots_exemptions` で渡す。行ご
 2 種類在れば、そのホストの行はみな当てない —— capture-ledger は組織とホストごとに名乗りを 1 つに揃えているので、
 2 種類は壊れた入力。どの場合も、そのホストは robots.txt に従う側に倒れる。
 
-外した頁は 2 つの道で運ばれる。flow の式は運ぶだけ:
+外したページは 2 つの道で運ばれる。flow の式は運ぶだけ:
 
 - `plan_level` は `overridden`（`url` と `exemptionId`）を返す。`report_level` が受け取り、当たる結果に
-  `robotsExemptionId` を TypeScript の中で付ける。外した頁が無ければ、報告の本文は今までと 1 字も変わらない ——
+  `robotsExemptionId` を TypeScript の中で付ける。外したページが無ければ、報告の本文は今までと 1 字も変わらない ——
   古い capture-ledger は、知らない欄を 400 で断る。
-- `plan_level` はホストの束に `robotsOverrides`（URL → 申告）を載せる。`crawl_host` は、その頁の要求に申告を
+- `plan_level` はホストの束に `robotsOverrides`（URL → 申告）を載せる。`crawl_host` は、そのページの要求に申告を
   `robotsOverride` としてそのまま付ける。**付けるのは `capture_formats` に `wacz` が在るときだけ** —— BrowserHive は
   確かめずに WACZ の `datapackage.json` の `browserhive:capture.robotsOverride` に書き、WACZ を作らない要求に
-  付いていれば 400 で断る。WACZ が無くても、例外で外したことは capture-ledger の頁の行に残る。BrowserHive 自身は、
+  付いていれば 400 で断る。WACZ が無くても、例外で外したことは capture-ledger のページの行に残る。BrowserHive 自身は、
   今も robots.txt を読まない。
 
 ## BrowserHive は browser 1 台にエンドポイント 1 つ
@@ -197,9 +197,9 @@ BrowserHive は queue も pool も持たない。`POST /captures` は 1 往復�
   空けてから。書き込み先の失敗（`artifact_sink`）は試し直さない —— 壊れているのは
   保管庫で、ページを撮り直しても同じ保管庫に書くだけ。
   方針を守れなかった失敗（`policy`。BrowserHive v18.0.0 から）も試し直さない ——
-  `deny` に当たる WebSocket を開いた頁は、撮り直しても同じ WebSocket を開き、handshake は止められない。
-  主の頁の renderer の crash（`renderer_crashed`。BrowserHive v28.0.0 から）も試し直さない ——
-  多くはメモリ切れで、同じ頁は同じ所で落ちる。別サイトの iframe だけが落ちたときは失敗ではなく、
+  `deny` に当たる WebSocket を開いたページは、撮り直しても同じ WebSocket を開き、handshake は止められない。
+  主のページの renderer の crash（`renderer_crashed`。BrowserHive v28.0.0 から）も試し直さない ——
+  多くはメモリ切れで、同じページは同じ所で落ちる。別サイトの iframe だけが落ちたときは失敗ではなく、
   取り込みは `success` で答え、アーカイブが `completeness.crashedTargets` で言う。
 
 ## 設定は変数から読む
@@ -212,7 +212,7 @@ Windmill は schema の既定値を **UI からの実行にしか埋めない**�
 引数で届くのは、そのクロールについて capture-ledger が決めて**必ず送る**もの —— URL と
 間隔、`capture_formats` / `signing`、**`scripts`**（ページの中で走らせる TypeScript）、そして
 **`variables` / `secrets` / `secret_archive`**（クロールごとの値。[下の節](#クロールごとの値--変数とシークレット)）、
-**`record_random`**（頁の JS が受け取った乱数を BrowserHive が記録するか。[クロールごとの乱数の記録](#クロールごとの乱数の記録)）。
+**`record_random`**（ページの JS が受け取った乱数を BrowserHive が記録するか。[クロールごとの乱数の記録](#クロールごとの乱数の記録)）。
 capture-ledger が持つのは書いたままの TS で、`sha256` はそのバイト列に打たれている。`compile_scripts` が
 JS にして hash を打ち直し、BrowserHive は JS の hash を照合する。2 つの hash はその 1 段で継がれる。
 `report_level` はその JS の hash を、サービスが名乗った compiler の版と受け皿の型の tag と一緒に
@@ -225,7 +225,7 @@ capture-ledger へ運ぶ（段の報告の `compiled`）。capture-ledger はそ
 `scripts` を必須にしてあるのは `capture_formats` と同じ理由。BrowserHive v11.0.0 は
 走らせるものの顔ぶれを持たないので、送らなければページの中では何も走らず、**それでも
 取り込みは成功してアーカイブも出る**。この flow が足しうるのは BrowserHive 自身のスクリプトだけで、`record_random` を
-頼むと、BrowserHive は乱数を記録するスクリプトを頁の JS より先に頁へ入れる（頁が受け取る値は変えない）。渡し忘れは「一度もスクロールしなかったクロール」に
+頼むと、BrowserHive は乱数を記録するスクリプトをページの JS より先にページへ入れる（ページが受け取る値は変えない）。渡し忘れは「一度もスクロールしなかったクロール」に
 なり、した側と見分けが付かない。この flow は運ぶだけで、何を・どの順で・どちらの phase
 （読み込み後の `behavior` か、遷移前の `preload` か）で走らせるかは capture-ledger が
 決める。
@@ -279,7 +279,7 @@ BrowserHive へ渡し、`{chrome}` を browser の字から Headless を外し�
 
 **名乗りはホストごとに `plan_level` が決める。** ホストの束が `userAgent` を持ち、flow はそれを `crawl_host` に渡す
 （クロールの `user_agent` を直には渡さない）。この段で [robots.txt の例外](#robotstxt-の例外)の行が効くホストでは、
-そのホストの頁はみな行の名乗りで撮り、クロールの字はそこでは使わない。robots.txt を照らす名前も、その名乗りから
+そのホストのページはみな行の名乗りで撮り、クロールの字はそこでは使わない。robots.txt を照らす名前も、その名乗りから
 決まる（行の名乗りは `BrowserHive/<版>` の形なので `BrowserHive`）。ほかのホストでは、クロールの `user_agent`、
 届いたままを運ぶ: capture-ledger は必ず字を送り、`null`（capture-ledger か flow の書き忘れ）は、今までどおり
 `crawl_host` が投げる（頼んでいないのに browser の字のまま撮らない）。
@@ -289,7 +289,7 @@ BrowserHive へ渡し、`{chrome}` を browser の字から Headless を外し�
 
 ## クロールごとの乱数の記録
 
-クロールごとに、頁の JS が `Math.random`・`crypto.getRandomValues`・`crypto.randomUUID` から受け取った値を BrowserHive に
+クロールごとに、ページの JS が `Math.random`・`crypto.getRandomValues`・`crypto.randomUUID` から受け取った値を BrowserHive に
 記録させられる（BrowserHive v31.1.0 の `recordRandom`）。capture-ledger は `record_random` として必ず送り、頼まれていなければ
 `false` になる。**flow は運ぶだけ** —— `crawl_host` は真なら要求に `recordRandom: true` を載せ、偽なら鍵ごと送らない
 （v31.1.0 より前の BrowserHive は知らない欄を 400 で断る）。入力が真偽でなければ（`null` を含む）`crawl_host` は投げる。
@@ -302,7 +302,7 @@ BrowserHive へ渡し、`{chrome}` を browser の字から Headless を外し�
 
 Capture scripts は、クロールごとに違う値を 2 つの経路で受け取る。変数は capture scripts が
 [capture-scripts](https://github.com/uraitakahito/capture-scripts) の `defineParams`（v0.11.0 から）で宣言して読み、
-シークレットは `catalog.json` の `params` で宣言して BrowserHive の受け皿 `__bh.secrets` で読む。頁に届くのは
+シークレットは `catalog.json` の `params` で宣言して BrowserHive の受け皿 `__bh.secrets` で読む。ページに届くのは
 どちらも受け皿で、`defineParams` は JS で `__bh.vars` に置き換わる。
 **flow はどちらも運ぶだけで中身を見ない。**
 
@@ -345,7 +345,7 @@ pnpm run windmill:cli variable add '<値>' f/waggle_secrets/<名前> --secret --
 - 値が通るのは、Windmill の worker から BrowserHive への要求の本文だけ。run の履歴に載る引数は path。
   Windmill の job のログは、secret の値の全体一致を `zzp*****c3b` の形に伏せる（1.806.0 で実測。部分文字列は
   伏せない）が、`crawl_host` は元から値を log に出さない（出すのは名前と、そのうち WARC に残す物だけ）。BrowserHive の
-  側の扱い（残すと言わなければ WARC でも隠す・ログで伏せる・頁の JS からは読める）は BrowserHive の docs を見ること。
+  側の扱い（残すと言わなければ WARC でも隠す・ログで伏せる・ページの JS からは読める）は BrowserHive の docs を見ること。
 
 予定の `request` は `POST /api/crawls` と同じ形なので、`variables` も書ける。シークレットは書かない —— capture scripts が
 宣言した名前を、capture-ledger が回ごとに Windmill の変数に結ぶので、定期の回でも手で始めたクロールでも同じ値が届く。

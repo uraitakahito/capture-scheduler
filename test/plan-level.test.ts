@@ -357,9 +357,9 @@ describe("robots.txt の読み方（robots-parser 3.1）", () => {
 });
 
 /**
- * robots.txt の例外 (t-6bc6)。組織の admin が capture-ledger に登録した行に当たる頁は、robots.txt が断っていても撮る。
+ * robots.txt の例外 (t-6bc6)。組織の admin が capture-ledger に登録した行に当たるページは、robots.txt が断っていても撮る。
  *
- * **判じるのはここ 1 か所**なので、ここで言い切る: 外すのは robots.txt が断った頁だけ・範囲と深さ・残りの枚数・
+ * **判じるのはここ 1 か所**なので、ここで言い切る: 外すのは robots.txt が断ったページだけ・範囲と深さ・残りの枚数・
  * 名乗り・間隔の下限・壊れた行は当てない。行を選ぶ側 (組織・期限・取り消し) は capture-ledger の試験が見る。
  */
 describe("robots.txt の例外", () => {
@@ -407,7 +407,7 @@ describe("robots.txt の例外", () => {
       rows as RobotsExemption[] | null,
     );
 
-  it("robots.txt が断り、型に当たる頁は通し、行の番号と申告を載せる", async () => {
+  it("robots.txt が断り、型に当たるページは通し、行の番号と申告を載せる", async () => {
     robotsServing(EXEMPT);
     const exemption = row();
     const got = await plan([STATUS_1], 1, [exemption]);
@@ -420,7 +420,7 @@ describe("robots.txt の例外", () => {
     expect(got.groups[0]!.robotsOverrides).toEqual({ [STATUS_1]: exemption.declaration });
   });
 
-  it("型に当たらない頁は、今までどおり robots で見送る", async () => {
+  it("型に当たらないページは、今までどおり robots で見送る", async () => {
     robotsServing(EXEMPT);
     const got = await plan([STATUS_1, LIKES], 1, [row()]);
 
@@ -542,7 +542,7 @@ describe("robots.txt の例外", () => {
     expect(got.overridden).toEqual([{ url: STATUS_1, exemptionId: "3" }]);
   });
 
-  it("robots.txt が断っていない頁には何も付けない（行の型に当たっていても）", async () => {
+  it("robots.txt が断っていないページには何も付けない（行の型に当たっていても）", async () => {
     robotsServing("User-agent: *\nDisallow: /elsewhere\n");
     const got = await plan([STATUS_1], 1, [row({ remaining: 1 })]);
 
@@ -563,13 +563,13 @@ describe("robots.txt の例外", () => {
     expect(got.groups[0]!.userAgent).toBe(AGENT);
   });
 
-  it("外した頁の在るホストでも Crawl-delay は効く", async () => {
+  it("外したページの在るホストでも Crawl-delay は効く", async () => {
     robotsServing(`${EXEMPT}Crawl-delay: 3\n`);
     const got = await plan([STATUS_1], 1, [row()], 500);
     expect(got.groups[0]!.delayMs).toBe(3000);
   });
 
-  it("外した頁の在るホストの間隔は 2000ms を下回らない。外していないホストは今までどおり", async () => {
+  it("外したページの在るホストの間隔は 2000ms を下回らない。外していないホストは今までどおり", async () => {
     robotsServing(EXEMPT);
     const got = await main([at(STATUS_1), at("http://other:8080/a")], 500, true, null, "", 1, [
       row(),
@@ -601,7 +601,7 @@ describe("robots.txt の例外", () => {
       1,
       [row()],
     );
-    // 断られていない頁だけのホストでも、行が在れば行の名乗りで撮る
+    // 断られていないページだけのホストでも、行が在れば行の名乗りで撮る
     expect(got.groups.find((g) => g.host === "m:8080")!.userAgent).toBe(AGENT);
     expect(got.groups.find((g) => g.host === "other:8080")!.userAgent).toBe("{chrome} Probe");
   });

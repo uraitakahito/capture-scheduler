@@ -274,7 +274,7 @@ document (`page`):
 run      http://127.0.0.1:8000/run/01a0ba19-…?workspace=crawler
 終わり   succeeded (max_depth) —— 撮ったページ 1・6 秒
 取り出す archive 928d640f-… の先頭が PK (WACZ = zip)
-合本     r1 を書いた —— 頁 3・WACZ 1 本。replayweb-player の /wacz/org/acme/crawls/545e912c-…/r1/replay.json にこの回の archive が在る
+合本     r1 を書いた —— ページ 3・WACZ 1 本。replayweb-player の /wacz/org/acme/crawls/545e912c-…/r1/replay.json にこの回の archive が在る
 索引     載せたアーカイブ 1 本・載らなかった 0 本・索引の件数 2
 検索     「smokemh5k2x1fq3」で archive 928d640f-… の after-load・after-capture-scripts が当たる (ページ一覧から予想した時点と同じ)
 撮れた   http://web-fixtures.capture-ledger:8080/marked/page/smoke?tag=smokemh5k2x1fq3

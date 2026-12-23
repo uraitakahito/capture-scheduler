@@ -19,8 +19,8 @@ import { datapackageOf, readWacz } from "./helpers/wacz.js";
  * 行を `robots_exemptions` で渡すか、flow が束の名乗りと申告を運ぶか (`flow.yaml` の input_transforms)、BrowserHive が
  * 申告を受けるかは、本物を通さないと言えない。判定は 4 か所で採る:
  *
- *   - **相手が受けた要求** —— web-fixtures の `/__request-counts`（どの頁に届いたか）と `/__requests`（名乗り）
- *   - **capture-ledger の頁の行** —— `GET /api/crawls/:id/pages` の `robotsExemptionId` と、見送りの理由
+ *   - **相手が受けた要求** —— web-fixtures の `/__request-counts`（どのページに届いたか）と `/__requests`（名乗り）
+ *   - **capture-ledger のページの行** —— `GET /api/crawls/:id/pages` の `robotsExemptionId` と、見送りの理由
  *   - **WACZ** —— `datapackage.json` の `browserhive:capture.robotsOverride`
  *
  * 撮るのは web-fixtures の場面（v0.39.0 から）: `/robots.txt` が `Disallow: /exempt/` で、`/exempt/hub` が
@@ -46,7 +46,7 @@ import { datapackageOf, readWacz } from "./helpers/wacz.js";
 
 /** 行が当たるホスト (`url.host` の形)。 */
 const HOST = new URL(FIXTURES).host;
-/** 行の名乗り。capture-ledger の検査に通る形 (`BrowserHive/<版>` と、説明の頁の URL)。 */
+/** 行の名乗り。capture-ledger の検査に通る形 (`BrowserHive/<版>` と、説明のページの URL)。 */
 const AGENT = "BrowserHive/e2e (+https://site.test/robots-exemption-e2e)";
 
 const HUB = `${FIXTURES}/exempt/hub`;
@@ -167,7 +167,7 @@ describe("robots.txt の例外", () => {
     expect(hub?.reason).toBe("robots");
   });
 
-  it("行に当たる頁だけを、行の名乗りで撮り、頁の行と WACZ に例外が残る。取り消した後は見送る", async () => {
+  it("行に当たるページだけを、行の名乗りで撮り、ページの行と WACZ に例外が残る。取り消した後は見送る", async () => {
     await resetFixtures();
     const hubRow = await register("/exempt/hub$", "seeds");
     const statusRow = await register("/exempt/status/*", "links");
@@ -194,7 +194,7 @@ describe("robots.txt の例外", () => {
       "robots.txt を行の名乗りで読んでいない",
     ).toEqual(new Set([AGENT]));
 
-    // 頁の行に、外した行の番号が残る。likes は robots の見送りのまま
+    // ページの行に、外した行の番号が残る。likes は robots の見送りのまま
     const pages = await pagesOf(crawlId);
     const exemptionOf = (url: string) => pages.find((page) => page.url === url)?.robotsExemptionId;
     expect(exemptionOf(HUB)).toBe(hubRow);

@@ -24,7 +24,7 @@ robots.txt で見送ったページ・robots.txt の例外で外して通した�
 - **落とした物**をホスト名ごとに: 規則で落としたリンク、どの規則にも当たらなかったリンク（これも
   落とす）、robots.txt のために取らなかったページ。
 - **robots.txt を例外で外して撮った物**を、例外の行とホスト名ごとに、別の見出しで: robots.txt が断ったが、
-  登録した行で撮った頁（[リンクを辿る](/crawl/#robotstxt-の例外)）。見出しが出るのは、そういう頁が在り、
+  登録した行で撮ったページ（[リンクを辿る](/crawl/#robotstxt-の例外)）。見出しが出るのは、そういうページが在り、
   capture-ledger が `GET /api/crawls/:id/decisions` で `robotsOverridden` を返すときだけ。
 
 前の 8 字は [capture-workbench](https://github.com/uraitakahito/capture-workbench) と Windmill の run の画面に出る形。script は capture-ledger のクロールの一覧の

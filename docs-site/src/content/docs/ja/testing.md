@@ -74,7 +74,7 @@ robots.txt の例外を知る capture-ledger では `robots_exemptions` で、**
 
 名乗りを指定しないクロール（ほとんどの e2e）は、**BrowserHive v32.3.0 以上**が要る —— `plan_level` が `GET /status` の
 `browser.userAgent` で robots.txt を読み、欄が無ければ段を落とす。`user-agent.e2e.test.ts` と `robots-exemptions.e2e.test.ts` は、
-robots.txt が頁と同じ字で届くことも見る。
+robots.txt がページと同じ字で届くことも見る。
 
 最初の試験が見ているのは 5 つ:
 
@@ -84,17 +84,17 @@ robots.txt が頁と同じ字で届くことも見る。
 2. クロールが成功し、1 ページ以上取り込んでいること
 3. 最後の段の run が終わった後に、その run（最後の module は索引の段）が文書を 1 件以上作ったこと（`pages`）、このクロールの
    クロールで絞った検索（`GET /api/search?q=hub&crawlId=<クロール>`）が 1 件以上当たり、当たりがみなこのクロールで取った
-   `/links/` の頁であること（`capturedAt` がクロールの始まり以後）と、このクロールのアーカイブがみな索引に載っていること
+   `/links/` のページであること（`capturedAt` がクロールの始まり以後）と、このクロールのアーカイブがみな索引に載っていること
    （`POST /api/crawls/:id/index` の `pending` が 0）。succeeded を待つだけでなく run の
    終わりを待つ —— capture-ledger は段の報告の時点でクロールを succeeded にし、flow の合本の段と索引の段はその後に
-   走る。検索をクロールで絞るのは、検索が上の 50 件しか返さず、回を重ねると同じ頁の文書が 50 を超えて、絞らない
+   走る。検索をクロールで絞るのは、検索が上の 50 件しか返さず、回を重ねると同じページの文書が 50 を超えて、絞らない
    検索では新しい回に届かなくなるため。`crawlId` の絞りを持つ capture-ledger が要る（CAPTURE-514。古い版は 400 で断る）。
    検索は `POST …/index` より先に引く —— あちらは載せ残しを載せもするので、後に引くと flow の索引の段が載せた物を
    見たことにならない。当たりを `GET /api/archives` の一覧と比べず `capturedAt` で判じるのは、見てよいかの権限が
    5 秒ごとに OpenFGA へ書かれ、先に引いた一覧には、後の検索で見える物が欠けうるため。絞りが効いたことを見分けられる
    のは、索引に前の回の「hub」の文書が在る時だけで、作り直したばかりの索引では、絞りが無くても通る
 4. capture-ledger がこのクロールの合本を指していること（`GET /api/crawls/:id` の `replayBundle`）。`error` が無く、版が
-   1 以上で、鍵が `org/acme/crawls/<クロール>/r<版>/replay.json`、頁の行がこのクロールのアーカイブの数以上。
+   1 以上で、鍵が `org/acme/crawls/<クロール>/r<版>/replay.json`、ページの行がこのクロールのアーカイブの数以上。
    run が緑でもこれは言えない —— 合本の段は、capture-ledger が 200 で返す失敗では投げない（その失敗 1 つでクロールを
    止めないため）
 5. capture-ledger が受け取り先（成果物を PUT する先）を出していれば（トークン無しの `PUT /api/sink/…` が 404 でなく
@@ -126,14 +126,14 @@ e2e のほうは web-fixtures が禁じられたページを受け取ったこ�
 - **型の誤りがいくつあっても、クロールは failed で締まり、次を塞がない。** 型の誤りを数百件出す
   その場の TS で始める。`error` が件数を言い、capture-ledger の上限の 2,000 字に収まることと、続けて始めた
   1 本が通ることを見る。v0.24.2 までは診断を全部載せたので capture-ledger が断り、クロールは running のまま残った。
-- **クロールごとの変数が頁に届く。** `POST /api/crawls` の `variables` で渡した値を、その場の TS が `defineParams` で
+- **クロールごとの変数がページに届く。** `POST /api/crawls` の `variables` で渡した値を、その場の TS が `defineParams` で
   読んで `/plain-html?var=<値>` を取りに行く。同じ値が capture-ledger の `GET /api/crawls/:id` の
   `variables` と、取り込みの WACZ の `datapackage.json` の `browserhive:capture.settings.variables` に在る。
   その WACZ は [BrowserHive WACZ Profile](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/ja/)
   に適合する WACZ（BrowserHive WACZ）。
 - **必須の変数を渡さなければ、始める前に断る。** `400 missing variables` で、`diagnostics` に `BH0001`。クロールの行は
   立たず、web-fixtures に要求は届かない。宣言の形に合わない値（`.min(1)` に空の字）は `400 invalid variables`。
-- **シークレットが頁に届き、記録には残らない。** 試験が `f/waggle_secrets/e2e_probe` に無作為の値を置き、その場の
+- **シークレットがページに届き、記録には残らない。** 試験が `f/waggle_secrets/e2e_probe` に無作為の値を置き、その場の
   TS が `__bh.secrets.e2e_probe` の長さだけを `/plain-html?len=<長さ>` で送る。値そのものは WACZ の全 member・
   capture-ledger の答え・Windmill の run の引数のどこにも無く、`settings.secrets` に名前だけ在る。対照は、同じ値を変数で
   渡した取り込み —— そちらでは同じ探し方で WACZ に見つかる。
@@ -161,7 +161,7 @@ e2e のほうは web-fixtures が禁じられたページを受け取ったこ�
 - **形が合わないときは成功のまま、項目が残る。** `safeParse` と `__bh.log.error` の capture script で、クロールは succeeded、
   ページのログの error の行に項目の名前が在る。
 - **受けない `import` の形は、compile の段でクロールごと落ちる。** `import { z as zod }` で failed、`error` に `BH0003`。
-- **頁の JS が受け取った乱数は、頼んだときだけ記録する**（`random-record.e2e.test.ts`。BrowserHive v31.1.0 以上と
+- **ページの JS が受け取った乱数は、頼んだときだけ記録する**（`random-record.e2e.test.ts`。BrowserHive v31.1.0 以上と
   web-fixtures v0.36.0 以上が要る）。起点は web-fixtures の `/random/pick`（`Math.random` を 1 度引く）。
   `recordRandom: true` なら BrowserHive WACZ に `random/values.jsonl` が在り、`browserhive:capture.random` は `recorded: true`
   で乱数の行の数が `draws` と同じ、crawl_host の段の run の引数に `record_random: true` が在る。`false` なら `recorded` は
@@ -170,13 +170,13 @@ e2e のほうは web-fixtures が禁じられたページを受け取ったこ�
 ### robots.txt の例外
 
 `robots-exemptions.e2e.test.ts` は、capture-ledger の `POST /api/robots-exemptions` で行を登録し、web-fixtures の
-`/exempt/hub` からクロールを始める。robots.txt が断る頁（`Disallow: /exempt/`）で、`/exempt/status/1`・
+`/exempt/hub` からクロールを始める。robots.txt が断るページ（`Disallow: /exempt/`）で、`/exempt/status/1`・
 `/exempt/status/2`・`/exempt/likes` に link を持つ（web-fixtures v0.39.0 以上）。
 
 - **行が無ければ、起点は理由 `robots` で見送り**、web-fixtures には届かない。
 - **hub の行（`/exempt/hub$`・`seeds`）と status の行（`/exempt/status/*`・`links`）を登録すると**、web-fixtures に
   届くのは hub と status の 2 枚で、`/exempt/likes` には届かない。`/exempt/` の下の要求はみな行の名乗りで届く。
-  capture-ledger の頁の行に行の番号（`robotsExemptionId`）が残り、hub の WACZ に `browserhive:capture.robotsOverride` が在る。
+  capture-ledger のページの行に行の番号（`robotsExemptionId`）が残り、hub の WACZ に `browserhive:capture.robotsOverride` が在る。
 - **2 つの行を取り消した後のクロールは、また起点を見送る。**
 
 **試験が名乗る主体は、組織の例外を編集できる要がある**。capture-ledger v0.122.0 から、行の登録と取り消しは権限管理の

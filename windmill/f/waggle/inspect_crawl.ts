@@ -80,7 +80,7 @@ export interface Decisions {
   }[];
   robots: { hostname: string; pages: number; samples: string[] }[];
   /**
-   * robots.txt が断ったが、例外の行で外して撮った頁 (行とホスト名ごと)。例外を知る capture-ledger だけが返す ——
+   * robots.txt が断ったが、例外の行で外して撮ったページ (行とホスト名ごと)。例外を知る capture-ledger だけが返す ——
    * 古い capture-ledger の答えには無い。
    */
   robotsOverridden?: { exemptionId: string; hostname: string; pages: number; samples: string[] }[];
@@ -166,7 +166,7 @@ export interface Rendered {
  * 書いた人の意図が外れている合図。落とした物は、規則で落とした物と robots.txt で取らなかったページを
  * ホスト名ごとに並べる。
  *
- * robots.txt を例外で外して撮った頁は、落とした物とは別の見出しで出す (撮った物なので)。答えに無いか空なら、
+ * robots.txt を例外で外して撮ったページは、落とした物とは別の見出しで出す (撮った物なので)。答えに無いか空なら、
  * 見出しごと出さない。
  */
 export const renderCrawl = (detail: CrawlDetail, got: Decisions): Rendered => {

@@ -283,7 +283,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
     expect(crawlArchives.size, "この回の取り込みが capture-ledger の一覧に無い").toBeGreaterThan(0);
     // **この回の文書が検索で当たることを、じかに見る。** 検索を `crawlId` で絞り (capture-ledger の
     // CAPTURE-514。絞りが無いと上の 50 件しか返らず、回を重ねると新しい回が 50 件に入らない)、当たりが
-    // 1 件以上・みな /links/ の頁・みなこの回の取り込み、を見る。「この回の取り込みか」は当たりの `capturedAt` で
+    // 1 件以上・みな /links/ のページ・みなこの回の取り込み、を見る。「この回の取り込みか」は当たりの `capturedAt` で
     // 判じ、上の一覧 (`crawlArchives`) とは比べない —— 見てよいかの権限は capture-ledger が 5 秒ごとに OpenFGA へ
     // 書くので、一覧を引いた時に見えなかったこの回のアーカイブが、後の検索で見えることがある (比べると揺れる)。
     // 絞りが効いたことを見分けられるのは、索引にこの回より前の「hub」の文書が在る時 (前の回を流した stack)。
@@ -303,7 +303,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
       crawlHits = found["hits"] as { sourceUrl: string; capturedAt: string }[];
     }
     expect(crawlHits.length, "この回で絞った検索が 1 件も当たらない").toBeGreaterThan(0);
-    // 当たりの `url` は写しの urn (`urn:browserhive:snapshot:<stage>:<URL>`) で、撮った頁の URL は `sourceUrl`。
+    // 当たりの `url` は写しの urn (`urn:browserhive:snapshot:<stage>:<URL>`) で、撮ったページの URL は `sourceUrl`。
     expect(
       crawlHits.filter(
         (hit) =>
@@ -356,7 +356,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
     // 1 本の WACZ の pages.jsonl には、文書の行が 1 つ以上ある
     expect(
       Number(replayBundle?.pages),
-      `合本の頁の行 (${String(replayBundle?.pages)}) が、この回のアーカイブ (${String(crawlArchives.size)} 本) より少ない`,
+      `合本のページの行 (${String(replayBundle?.pages)}) が、この回のアーカイブ (${String(crawlArchives.size)} 本) より少ない`,
     ).toBeGreaterThanOrEqual(crawlArchives.size);
 
     // ── ④ 成果物が受け取り先を通ったか ──────────────────────────────────
@@ -800,7 +800,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
 
 /**
  * **規則の並びで、辿る・撮るだけ・落とすを分ける。** web-fixtures の `/links/rules` は、規則の決め方
- * ごとにリンクを 1 本ずつ持つ頁 (同じホストのリーフ・暦の罠・落とすドメイン・外のホスト)。
+ * ごとにリンクを 1 本ずつ持つページ (同じホストのリーフ・暦の罠・落とすドメイン・外のホスト)。
  *
  * 判定は 3 か所で見る。**相手が受け取った物**は web-fixtures のリクエストログ、**取りに行ったが届かな
  * かった物** (外の 2 本はどちらも `.invalid` で、相手のログには来ない) は capture-ledger に載った失敗、**capture-ledger が決めた物**は
@@ -843,7 +843,7 @@ describe("規則の並びで辿る", () => {
       "http://skipped.invalid/page",
     );
 
-    // ③ capture-ledger が残した判断。どの規則も別々の URL 1 本ずつ。/links/rules に robots で禁じた頁は無い
+    // ③ capture-ledger が残した判断。どの規則も別々の URL 1 本ずつ。/links/rules に robots で禁じたページは無い
     const decided = await json(
       await fetch(`${WAGGLE}/api/crawls/${crawlId}/decisions`, { headers: auth() }),
     );
