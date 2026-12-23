@@ -56,6 +56,11 @@ overrides:
   "parse5@7": "^8.1.1"
   # svgo と css-select が css-what 8.1 以上を要求するようになったら外す。
   "css-what@<8.1.0": "8.1.0"
+  # css-select 6（svgo 4.1.0 が ^6 に留める）が domutils ^3.2.2 を要求する。3 系は GHSA-42h4-gpjh-8xhf ほか
+  # 6 件（high 2・moderate 4、修正版は 4.1.0）の対象で、3 系に修正版は無い（t-uray）。
+  # svgo は css-select を呼ぶたびに自前の adapter を渡すので、domutils の関数は呼ばれない。
+  # svgo が css-select 7 以上を要求するようになったら外す。
+  "css-select@6>domutils": "^4.1.0"
   "windmill-cli>esbuild@0.28.0": "^0.28.1"
 
   # @expressive-code/core 0.44.2（2026-10-11 の時点で最新。starlight が連れてくる）が、
