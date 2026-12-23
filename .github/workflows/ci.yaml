@@ -36,9 +36,9 @@ jobs:
       - name: Env check
         run: pnpm run check-env
 
-      # seed の旧い訳語が、docs・注記・Windmill の説明に戻っていないか。
-      # 中身は scripts/check-terms.ts。この注記には、探す字そのものを書かない（検査に掛かる）。
-      - name: seed を「起点」と書いているか
+      # やめた言い方が、docs・注記・Windmill の説明に戻っていないか。見る語は scripts/check-terms.ts の RULES に並ぶ。
+      # この注記には、探す字そのものを書かない（検査に掛かる）。
+      - name: やめた言い方が戻っていないか
         run: pnpm run check:terms
 
       # 中身は scripts/check-test-hosts.ts。試験の名前は .test に揃えた。
