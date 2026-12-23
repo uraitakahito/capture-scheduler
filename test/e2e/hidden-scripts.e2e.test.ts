@@ -66,7 +66,9 @@ const probe = (
   const mark = randomBytes(8).toString("hex");
   const name = `probe-${randomBytes(6).toString("hex")}`;
   const source = `(() => {\n  const mark: string = "${mark}";\n  void fetch("/plain-html?ran=${ran}&len=" + String(mark.length));\n})();\n`;
-  return { mark, name, ran, phase, archive, inline: { name, phase, source, archive } };
+  // 残す物は `archive` を省く。capture-ledger が受けるのは "digest" だけ
+  const inline = { name, phase, source, ...(archive === "digest" && { archive }) };
+  return { mark, name, ran, phase, archive, inline };
 };
 
 /** member を JSON Lines として読む。無ければ空。 */
