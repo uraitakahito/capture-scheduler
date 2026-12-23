@@ -602,7 +602,7 @@ const captureOne = async (
     url,
     labels: [],
     correlationId: crawlId,
-    // **6 つ全部を送る。** 何を立てるかを決めるのは capture-ledger。
+    // **渡された欄を全部送る。** 何を立てるかを決めるのは capture-ledger。
     captureFormats: capture.formats,
     signing: capture.signing,
     // **phase が 2 つある。** `behaviors` は読み込みの後、`preload` は遷移の前。

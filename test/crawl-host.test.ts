@@ -581,8 +581,8 @@ describe("エンドポイントの一覧の読み方", () => {
 });
 
 describe("取り込む形式", () => {
-  it("渡された 6 つをそのまま送る", async () => {
-    // **6 つ全部を送る。** 何を立てるかを決めるのは capture-ledger 側。
+  it("渡された形式の欄を全部、そのまま送る", async () => {
+    // **渡された欄を全部送る。** 何を立てるかを決めるのは capture-ledger 側。
     const seen: unknown[] = [];
     const capture = {
       formats: { webp: true, html: true, links: false, mhtml: false, wacz: true },
