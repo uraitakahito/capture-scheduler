@@ -167,6 +167,12 @@ e2e のほうは web-fixtures が禁じられたページを受け取ったこ�
   で乱数の行の数が `draws` と同じ、crawl_host の段の run の引数に `record_random: true` が在る。`false` なら `recorded` は
   `false` で `skipped: "not-requested"`、`random/` は無い。
 
+- **中身をアーカイブに残さない capture scripts は、別名と指紋だけが残り、後から示せる**（`hidden-scripts.e2e.test.ts`。
+  BrowserHive v35.1.0 以上と capture-ledger v0.130.0 以上が要る）。1 本のクロールに、隠すその場の TS を読み込みの後と遷移の前に
+  1 つずつ、隠さない物を 1 つ載せる。どれもコードと名前に無作為の印を持つ。BrowserHive WACZ の全 member に、隠した 2 つの印と
+  名前は無く、行は `id`（`hidden-1` など）と `digest` だけを持つ。対照の 1 つは、同じ探し方で見つかる。続けて capture-ledger の
+  `pnpm run capture-scripts disclose` で原本と乱数を出し、その 2 つから作った SHA-256 が `digest` と同じになる。
+
 ### robots.txt の例外
 
 `robots-exemptions.e2e.test.ts` は、capture-ledger の `POST /api/robots-exemptions` で行を登録し、web-fixtures の
