@@ -51,7 +51,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const FORMATS = { png: false, webp: false, html: false, links: true, mhtml: false, wacz: true };
+const FORMATS = { webp: false, html: false, links: true, mhtml: false, wacz: true };
 
 /** flow が渡す形で 1 回呼ぶ。シークレットは 2 つ (note・password) を path で渡す。 */
 const run = (

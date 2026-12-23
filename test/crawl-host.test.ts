@@ -36,10 +36,10 @@ interface Call {
  * 試験で使う取り込みの設定。
  *
  * **既定値を持たせない形にしてある**ので、呼ぶ側が必ず渡す。渡し忘れを既定値が
- * 隠すと、`png` を頼んだ配備が黙って `wacz` だけを取り続けることになる。
+ * 隠すと、`webp` を頼んだ配備が黙って `wacz` だけを取り続けることになる。
  */
 const CAPTURE = {
-  formats: { png: false, webp: false, html: false, links: true, mhtml: false, wacz: true },
+  formats: { webp: false, html: false, links: true, mhtml: false, wacz: true },
   signing: false,
   // 走らせるものを持たないクロール。**これは異常ではない** —— capture-ledger が空配列を渡せば、
   // ページの中では何も走らない。ここでは注入の形ではなく礼儀と再試行を見ているので、
@@ -585,7 +585,7 @@ describe("取り込む形式", () => {
     // **6 つ全部を送る。** 何を立てるかを決めるのは capture-ledger 側。
     const seen: unknown[] = [];
     const capture = {
-      formats: { png: true, webp: false, html: true, links: false, mhtml: false, wacz: true },
+      formats: { webp: true, html: true, links: false, mhtml: false, wacz: true },
       signing: true,
       scripts: [],
     };
@@ -597,7 +597,7 @@ describe("取り込む形式", () => {
 });
 
 describe("成果物の送り先", () => {
-  const formats = { png: false, webp: false, html: false, links: false, mhtml: false, wacz: true };
+  const formats = { webp: false, html: false, links: false, mhtml: false, wacz: true };
 
   it("渡されたらそのまま送る", async () => {
     const seen: unknown[] = [];
@@ -646,7 +646,7 @@ describe("成果物の送り先", () => {
  * e2e が本物の server で確かめる。
  */
 describe("ページで走らせる capture scripts", () => {
-  const formats = { png: false, webp: false, html: false, links: false, mhtml: false, wacz: true };
+  const formats = { webp: false, html: false, links: false, mhtml: false, wacz: true };
   const script = (
     id: string,
     phase: "preload" | "behavior",
@@ -731,7 +731,7 @@ describe("ページで走らせる capture scripts", () => {
  * 頁の中では受け皿の `__bh.vars` (capture scripts は `defineParams` で読む) / `__bh.secrets` になる。
  */
 describe("頼まれた User-Agent", () => {
-  const formats = { png: false, webp: false, html: false, links: false, mhtml: false, wacz: true };
+  const formats = { webp: false, html: false, links: false, mhtml: false, wacz: true };
   const sendWith = async (userAgent?: string) => {
     const seen: unknown[] = [];
     await captureHost(
@@ -767,7 +767,7 @@ describe("頼まれた User-Agent", () => {
 });
 
 describe("乱数の記録 (recordRandom)", () => {
-  const formats = { png: false, webp: false, html: false, links: false, mhtml: false, wacz: true };
+  const formats = { webp: false, html: false, links: false, mhtml: false, wacz: true };
   const sendWith = async (recordRandom: boolean) => {
     const seen: unknown[] = [];
     await captureHost(
@@ -817,7 +817,7 @@ describe("robots.txt を例外で外した頁の申告 (robotsOverride)", () => 
       [EXEMPT, OPEN],
       "c1",
       {
-        formats: { png: false, webp: false, html: true, links: false, mhtml: false, wacz },
+        formats: { webp: false, html: true, links: false, mhtml: false, wacz },
         signing: false,
         scripts: [],
         ...(robotsOverrides !== undefined && { robotsOverrides }),
@@ -865,7 +865,7 @@ describe("robots.txt を例外で外した頁の申告 (robotsOverride)", () => 
 });
 
 describe("クロールごとの値", () => {
-  const formats = { png: false, webp: false, html: false, links: false, mhtml: false, wacz: true };
+  const formats = { webp: false, html: false, links: false, mhtml: false, wacz: true };
   const sendWith = async (extra: {
     variables?: Record<string, string>;
     secrets?: Record<string, string>;

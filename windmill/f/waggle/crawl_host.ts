@@ -63,12 +63,11 @@ type ErrorType =
  * 何をどう取り込むか。**capture-ledger が決めて、dispatch の payload で渡す。**
  *
  * ここに既定値を置かないのは意図的 —— flow の schema の既定値は webhook 起動では
- * 埋まらないので、「渡し忘れ」を既定値が隠すと、`png` を頼んだ配備が黙って
+ * 埋まらないので、「渡し忘れ」を既定値が隠すと、`webp` を頼んだ配備が黙って
  * `wacz` だけを取り続ける。渡されなければ落ちるのが正しい。
  */
 export interface CaptureSettings {
   formats: {
-    png: boolean;
     webp: boolean;
     html: boolean;
     links: boolean;
