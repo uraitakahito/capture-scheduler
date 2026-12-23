@@ -1,7 +1,13 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { main, readAnswer, type CrawlScript } from "../windmill/f/waggle/compile_scripts.js";
+import {
+  main,
+  mergeHidden,
+  readAnswer,
+  type CrawlScript,
+  type HiddenScript,
+} from "../windmill/f/waggle/compile_scripts.js";
 
 /**
  * 変換の段。**flow の中で唯一、外の service を呼ぶ段。**
@@ -144,6 +150,91 @@ describe("compile_scripts", () => {
     expect(message).toContain("inline-big.ts:5:12");
     expect(message, "6 件目は載せない").not.toContain("inline-big.ts:6:12");
     expect(message.length).toBeLessThanOrEqual(2000);
+  });
+
+  /**
+   * 中身を archive に残さない capture scripts (CAPTURE-74)。別の入力で届き、変換の前に 1 本の並びに戻る。
+   * 変換サービスは契約に無い欄を断らずに捨てるので、送る前に外し、答えに付け直す。
+   */
+  describe("中身を隠す capture scripts", () => {
+    const NONCE = "5f".repeat(32);
+    const hiddenScript = (id: string, position: number, over: object = {}): HiddenScript => ({
+      ...script(id, `ts-${id}`),
+      position,
+      alias: `hidden-${String(position)}`,
+      nonce: NONCE,
+      ...over,
+    });
+    /** 送られた本を、JS にして同じ並びで返す。 */
+    const compiledOf = (...ids: string[]) => ({
+      typescript: "6.0.3",
+      hostTypes: "v0.2.0",
+      cached: false,
+      scripts: ids.map((id) => script(id, `js-${id}`)),
+    });
+
+    it("位置のとおりに並べて送り、別名と nonce は送らない", async () => {
+      nextAnswer = { status: 200, body: compiledOf("secret-a", "open", "secret-b") };
+      await main([script("open", "ts-open")], null, [
+        hiddenScript("secret-b", 2),
+        hiddenScript("secret-a", 0),
+      ]);
+      expect(received).toEqual({
+        scripts: [
+          script("secret-a", "ts-secret-a"),
+          script("open", "ts-open"),
+          script("secret-b", "ts-secret-b"),
+        ],
+        variableNames: [],
+      });
+      expect(JSON.stringify(received)).not.toContain(NONCE);
+    });
+
+    it("答えの同じ位置の本にだけ、別名と nonce を付け直す", async () => {
+      nextAnswer = { status: 200, body: compiledOf("open", "secret") };
+      const out = await main([script("open", "ts-open")], null, [hiddenScript("secret", 1)]);
+      expect(out.scripts).toEqual([
+        script("open", "js-open"),
+        { ...script("secret", "js-secret"), hidden: { alias: "hidden-1", nonce: NONCE } },
+      ]);
+    });
+
+    it("答えの並びが送った物と違えば投げる —— 付け損ねた本は中身のまま archive に残る", async () => {
+      for (const ids of [["secret", "open"], ["open"]]) {
+        nextAnswer = { status: 200, body: compiledOf(...ids) };
+        await expect(
+          main([script("open", "ts-open")], null, [hiddenScript("secret", 1)]),
+        ).rejects.toThrow(/並びが、送った capture scripts と違う/);
+      }
+    });
+
+    it.each([
+      ["並びの外", [hiddenScript("a", 2)]],
+      ["負", [hiddenScript("a", -1)]],
+      ["2 本が同じ位置", [hiddenScript("a", 0), hiddenScript("b", 0)]],
+    ])("位置が合わなければ投げる（%s）", (_name, hidden) => {
+      expect(() => mergeHidden([script("open", "ts")], hidden)).toThrow(/位置が合わない/);
+    });
+
+    it("別名か nonce が無ければ投げ、文に nonce を出さない", () => {
+      expect(() => mergeHidden([], [hiddenScript("a", 0, { nonce: undefined })])).toThrow(
+        /別名か nonce が無い/,
+      );
+      let message = "";
+      try {
+        mergeHidden([], [hiddenScript("a", 0, { alias: undefined })]);
+      } catch (err) {
+        message = (err as Error).message;
+      }
+      expect(message).toMatch(/別名か nonce が無い/);
+      expect(message).not.toContain(NONCE);
+    });
+
+    it("設定を持つ本は断る —— 別名では引けず、黙って既定の値で動く", () => {
+      expect(() => mergeHidden([], [hiddenScript("a", 0, { options: { max: 3 } })])).toThrow(
+        /設定 \(options\) を持てない: a/,
+      );
+    });
   });
 
   it("変換サービスが居なければ投げる (黙って TS を先へ渡さない)", async () => {

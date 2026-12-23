@@ -12,6 +12,8 @@ plan_level           ホストで束ね、撮る時の名乗りで robots.txt �
   ↓
 compile_scripts      TypeScript の capture scripts を型検査して JavaScript にする（ts-compile-service）
   ↓
+deposit_scripts      中身を隠す capture scripts の JavaScript を、取り込みの前に capture-ledger に預ける
+  ↓
 for-each             ホストごとに並列（parallelism = min(host_parallelism, BrowserHive のエンドポイントの数)）
   crawl_host           1 ホスト内は逐次。完了 → 間隔 → 次
   ↓
@@ -204,7 +206,7 @@ BrowserHive は queue も pool も持たない。`POST /captures` は 1 往復�
 
 ## 設定は変数から読む
 
-`crawl_host` と `report_level` と `replay_bundle_level` と `index_level` は接続先を**引数では受けない**。
+`deposit_scripts` と `crawl_host` と `report_level` と `replay_bundle_level` と `index_level` は接続先を**引数では受けない**。
 Windmill は schema の既定値を **UI からの実行にしか埋めない**ので、webhook で
 起こすと何も届かない —— BrowserHive の宛先が undefined で
 「Channel target must be a string」になった。
@@ -297,6 +299,27 @@ BrowserHive へ渡し、`{chrome}` を browser の字から Headless を外し�
 記録し、`datapackage.json` の `browserhive:capture.random` に要約を書く（`recorded: true`）。頼まなければ `recorded` は `false`
 で `skipped: "not-requested"`、`random/` は無い（[BrowserHive WACZ Profile 1.26.0](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.26.0/ja/#random)）。
 `captureFormats.wacz` の無い要求で `recordRandom` を頼むと、BrowserHive は 400 で断る（乱数の記録の行き先は WACZ だけ）。
+
+## 中身を archive に残さない capture scripts
+
+capture-ledger は、中身を archive に残さないと頼まれた capture scripts を、`scripts` には入れず、別の入力 `hidden_scripts` で送る。
+BrowserHive（v35.1.0 から）は、その本の行に、コードの代わりに指紋（SHA-256）だけを書く。
+
+- **`compile_scripts`** は、2 つの入力を `position` で走らせる順の 1 本の並びに戻して変換する。別名（`alias`。`hidden-1`）と
+  乱数（`nonce`）は ts-compile-service に送らず、答えの同じ位置の本に付け直す。
+- **`deposit_scripts`** は、変換した JavaScript を 1 本ずつ capture-ledger の `POST /api/crawls/:id/hidden-scripts` に預ける。後から
+  「走ったのはこのコードだ」と示すには、指紋に入れたバイト列そのものが要るため。**受けたと返らなければ投げ、取り込みは 1 件も
+  始まらない** —— 後で預けると、指紋の在る WACZ だけが在って原本がどこにも無い、が起きうる。同じ物の 2 度目は無害なので、
+  30 秒の間隔で 2 回再試行する。隠す本の無いクロールでは何も呼ばない。
+- **`crawl_host`** は、名前を別名に替え、`digest` に乱数を入れて送る。名前を替えるのはここだけ。`report_level` は元の名前で報告し、
+  capture-ledger もその名前で突き合わせる。
+
+`scripts` に欄を足さずに入力を分けてあるのは、**古い flow が、名前と中身を黙って残さないため。** 知らない欄は落として送ってしまうが、
+知らない入力は使わない。その本は走らず、capture-ledger が段の報告を断り、クロールは `failed` で終わる。BrowserHive が v35.1.0 より
+古ければ、`digest` を 400 で断る。どちらの組でも、中身は archive に残らない。
+
+隠す本は設定（`options`）を持てない。Capture scripts は自分の名前で設定を読むので、別名では引けず、黙って既定の値で動く。乱数は flow の
+入力と run の履歴に載る。隠す相手は、記録を受け取る人までで、Windmill を読める人ではない。
 
 ## クロールごとの値 —— 変数とシークレット
 

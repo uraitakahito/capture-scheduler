@@ -1,0 +1,50 @@
+summary: 隠す capture scripts の原本を capture-ledger に預ける
+description: |
+  クロール 1 段を回す flow (f/waggle/crawl_level) の部品。compile と hosts の間。
+  単体で叩くものではない。
+
+  中身を archive に残さない capture scripts の、変換した JS を 1 本ずつ POST /api/crawls/:id/hidden-scripts に預ける。
+  受けたと返らなければ投げ、取り込みは 1 件も始まらない。隠す本が無ければ何も呼ばない。
+lock: "!inline f/waggle/deposit_scripts.script.lock"
+kind: script
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  properties:
+    crawl_id:
+      type: string
+      description: ""
+      default: null
+      originalType: string
+    scripts:
+      type: array
+      description: ""
+      default: null
+      format: resource-compiled_script
+      items:
+        type: object
+        properties:
+          hidden:
+            type: object
+            description: ""
+            properties:
+              alias:
+                type: string
+                description: ""
+                originalType: string
+              nonce:
+                type: string
+                description: ""
+                originalType: string
+          sha256:
+            type: string
+            description: ""
+            originalType: string
+          source:
+            type: string
+            description: ""
+            originalType: string
+      originalType: record[]
+  required:
+    - crawl_id
+    - scripts

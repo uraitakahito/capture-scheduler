@@ -9,7 +9,7 @@
  */
 import * as wmill from "windmill-client";
 
-// ── capture-ledger に名乗るトークン（6 本が同じ物を持つ。test/ledger-token.test.ts が同じかを見る）──
+// ── capture-ledger に名乗るトークン（名乗る段はどれも同じ物を持つ。test/ledger-token.test.ts が同じかを見る）──
 /**
  * capture-ledger に名乗る access token を、client credentials で取る。
  *
