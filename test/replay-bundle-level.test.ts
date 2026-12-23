@@ -90,7 +90,7 @@ describe("capture-ledger への頼み方", () => {
     await expect(main("c-1", 2)).resolves.toEqual(WROTE);
     expect(log).toHaveBeenCalledTimes(1);
     expect(String(log.mock.calls[0]?.[0])).toMatch(
-      /r2 を書いた.*頁 7.*WACZ 3 本.*記録が 0 で外した 1 本/,
+      /r2 を書いた.*ページ 7.*WACZ 3 本.*記録が 0 で外した 1 本/,
     );
   });
 });
@@ -123,7 +123,7 @@ describe("capture-ledger が 200 で返す失敗では投げない（クロー�
   });
 
   it("入れる WACZ がまだ無く書かなかった（rev が null）なら投げない", async () => {
-    // 入れる WACZ が 1 本も無い (撮れた頁の無い段・検められなかった WACZ しか無い段)。払い出した版は欠番になる
+    // 入れる WACZ が 1 本も無い (撮れたページの無い段・検められなかった WACZ しか無い段)。払い出した版は欠番になる
     const answer = { rev: null, pages: 0, members: 0, skipped: 0, failed: 1, error: null };
     responding(200, answer);
     const log = quietLog();

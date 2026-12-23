@@ -74,7 +74,7 @@ describe("flow が crawl_host の引数を運ぶ", () => {
 
 /**
  * robots.txt の例外 (t-6bc6)。判じるのは plan_level で、flow は 3 か所で運ぶだけ: 行と深さを plan_level へ、ホストの束の
- * 名乗りと申告を crawl_host へ、外した頁の一覧を report_level へ。どれも書き忘れると null で届き、黙って
+ * 名乗りと申告を crawl_host へ、外したページの一覧を report_level へ。どれも書き忘れると null で届き、黙って
  * 「例外なし」「申告なし」「番号なし」に倒れる (クロールは成功する)。
  */
 describe("flow が robots.txt の例外を運ぶ", () => {
@@ -112,7 +112,7 @@ describe("flow が robots.txt の例外を運ぶ", () => {
     });
   });
 
-  it("report の段は、plan_level が外した頁の一覧をそのまま渡す（番号を付けるのは report_level）", () => {
+  it("report の段は、plan_level が外したページの一覧をそのまま渡す（番号を付けるのは report_level）", () => {
     expect(report?.value.input_transforms?.["overridden"]).toEqual({
       type: "javascript",
       expr: "results.plan.overridden",

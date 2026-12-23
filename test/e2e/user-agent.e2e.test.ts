@@ -20,7 +20,7 @@ import { readWacz, settingsOf } from "./helpers/wacz.js";
  * 単体で見えるのは「crawl_host が要求に載せる形」までで、flow が `user_agent` を運ぶか (`flow.yaml` の input_transforms)、
  * 次の段にも配られるか、BrowserHive が `{chrome}` を解くかは、本物を通さないと言えない。判定は 3 か所で採る:
  *
- *   - **相手が見た字** —— web-fixtures のリクエストログ (`/__requests`)。robots.txt (`plan_level` が取る) も、頁と同じ字で
+ *   - **相手が見た字** —— web-fixtures のリクエストログ (`/__requests`)。robots.txt (`plan_level` が取る) も、ページと同じ字で
  *     届く (CAPTURE-508。前は Bun の既定の名乗りで取っていた)
  *   - **capture-ledger の行** —— `GET /api/crawls/:id` の `userAgent` (打った字)
  *   - **WACZ** —— `datapackage.json` の `settings.userAgent` (解いた字)
@@ -178,7 +178,7 @@ describe("クロールごとの User-Agent", () => {
     expect(new Set(userAgentArgOf(jobs, "crawl_host"))).toEqual(new Set([asked]));
   });
 
-  it("{chrome} の無い字は、robots.txt も頁もその字のまま届き、/links/hidden には触れない", async () => {
+  it("{chrome} の無い字は、robots.txt もページもその字のまま届き、/links/hidden には触れない", async () => {
     await resetFixtures();
     const seed = `${FIXTURES}/links/hub`;
     const asked = "BrowserHive/0.0-check";

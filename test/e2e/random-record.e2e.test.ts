@@ -16,16 +16,16 @@ import { datapackageOf, readWacz, textOf, type WaczMembers } from "./helpers/wac
  * **クロールごとの乱数の記録 (`recordRandom`) が、capture-ledger → flow → crawl_host → BrowserHive と運ばれる**（CAPTURE-378）。
  *
  * 単体で見えるのは「crawl_host が要求に載せる形」までで、flow が `record_random` を運ぶか (`flow.yaml` の input_transforms)、
- * BrowserHive が頁の JS の乱数を記録するかは、本物を通さないと言えない。判定は 2 か所で採る:
+ * BrowserHive がページの JS の乱数を記録するかは、本物を通さないと言えない。判定は 2 か所で採る:
  *
  *   - **WACZ** —— `random/values.jsonl` の有無と、`datapackage.json` の `browserhive:capture.random`
  *     (BrowserHive WACZ Profile 1.26.0 の #random)
  *   - **flow の run** —— crawl_host に届いた `record_random`
  *
- * 撮るのは web-fixtures の `scenarios.randomPick` (`/random/pick`)。`Math.random` を 1 度だけ、スクリプトのファイルから引く頁。
+ * 撮るのは web-fixtures の `scenarios.randomPick` (`/random/pick`)。`Math.random` を 1 度だけ、スクリプトのファイルから引くページ。
  *
  * **要る一式:** dev の BrowserHive v31.1.0 以上 (`recordRandom` を知らない版は 400 で断る)・web-fixtures v0.36.0 以上
- * (`/random/*` の頁)・`record_random` を送り、`POST /api/crawls` で `recordRandom` を受ける capture-ledger。それより前の
+ * (`/random/*` のページ)・`record_random` を送り、`POST /api/crawls` で `recordRandom` を受ける capture-ledger。それより前の
  * 一式では赤。
  */
 
@@ -69,7 +69,7 @@ afterAll(async () => {
 });
 
 describe("クロールごとの乱数の記録", () => {
-  it("頼めば、頁の JS が引いた乱数が WACZ の random/values.jsonl に記録される", async () => {
+  it("頼めば、ページの JS が引いた乱数が WACZ の random/values.jsonl に記録される", async () => {
     await resetFixtures();
     const seed = `${FIXTURES}/random/pick`;
 

@@ -29,8 +29,8 @@ const AFTER_CAPTURE_SCRIPTS =
 const AFTER_BEHAVIORS =
   '{"id":"t-after-behaviors","url":"urn:browserhive:snapshot:after-behaviors:http://fixtures.test/marked/page/smoke?tag=a","ts":"2026-11-05T00:00:02Z","stage":"after-behaviors","title":"title-smoke-a"}';
 
-describe("smoke が撮る頁と、検索の語", () => {
-  it("印付きの頁を、撮るたびに変わる印で撮り、印そのものを検索の語にする", () => {
+describe("smoke が撮るページと、検索の語", () => {
+  it("印付きのページを、撮るたびに変わる印で撮り、印そのものを検索の語にする", () => {
     const { url, query } = smokeTarget("http://fixtures.test", 1_793_800_000_000, "x7k2");
     expect(url).toBe(`http://fixtures.test/marked/page/smoke?tag=${query}`);
     expect(query).toMatch(/^smoke[a-z0-9]+$/);

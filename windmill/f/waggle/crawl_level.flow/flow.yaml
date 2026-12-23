@@ -13,7 +13,7 @@ description: |
     - ホスト内は逐次 + 間隔     (crawl_host)
 
   報告のあとに 2 段足してある。合本を書かせる段 (replay_bundle) と、索引に載せる段 (index)。
-  合本は、そのクロールの WACZ を全部並べた replay.json と頁の行の pages.json の組で、replayweb-player と
+  合本は、そのクロールの WACZ を全部並べた replay.json とページの行の pages.json の組で、replayweb-player と
   capture-player が 1 つのアーカイブとして開く。合本を先に置くのは、合本が OpenSearch に頼らないから —— 索引が
   落ちても合本は書かれる。合本の段は、capture-ledger が 200 で返す失敗 (保管庫に書けない など) では投げない。
   投げると索引の段が飛び、クロールが failed で締められる。何を入れ・何を載せるかを選ぶのは
@@ -133,13 +133,13 @@ value:
                 user_agent:
                   type: javascript
                   expr: flow_input.iter.value.userAgent
-                # 頁の JS が受け取った乱数を記録するか (BrowserHive の recordRandom)。capture-ledger は必ず真偽を送る
+                # ページの JS が受け取った乱数を記録するか (BrowserHive の recordRandom)。capture-ledger は必ず真偽を送る
                 # (頼まれていなければ false)。ここを書き忘れると null で届き、crawl_host が投げる。
                 record_random:
                   type: javascript
                   expr: flow_input.record_random
-                # robots.txt を例外で外した頁の申告 (URL → 申告)。plan_level がホストの束に載せた物を、そのまま運ぶ。
-                # 外した頁の無いホストでは束に無いので null で届き、crawl_host が「無い」と読む。
+                # robots.txt を例外で外したページの申告 (URL → 申告)。plan_level がホストの束に載せた物を、そのまま運ぶ。
+                # 外したページの無いホストでは束に無いので null で届き、crawl_host が「無い」と読む。
                 robots_overrides:
                   type: javascript
                   expr: flow_input.iter.value.robotsOverrides
@@ -188,7 +188,7 @@ value:
           compiled:
             type: javascript
             expr: results.compile
-          # robots.txt を例外で外して通した頁と行の番号。結果に番号を付けるのは report_level (式に判断を置かない)
+          # robots.txt を例外で外して通したページと行の番号。結果に番号を付けるのは report_level (式に判断を置かない)
           overridden:
             type: javascript
             expr: results.plan.overridden
@@ -377,16 +377,16 @@ schema:
       description: 頼まれた User-Agent。打った字のままで、{chrome} は BrowserHive が解く。空なら browser の字のまま撮る
       default: ""
     record_random:
-      # 頁の JS が受け取った乱数を記録するか。capture-ledger がクロールの頼みから固定し、**必ず送る** (頼まれていなければ false)。
+      # ページの JS が受け取った乱数を記録するか。capture-ledger がクロールの頼みから固定し、**必ず送る** (頼まれていなければ false)。
       type: boolean
-      description: 頁の JS が受け取った乱数 (Math.random・crypto.getRandomValues・crypto.randomUUID) を記録するか。真なら BrowserHive が値を変えずに BrowserHive WACZ の random/values.jsonl に記録する
+      description: ページの JS が受け取った乱数 (Math.random・crypto.getRandomValues・crypto.randomUUID) を記録するか。真なら BrowserHive が値を変えずに BrowserHive WACZ の random/values.jsonl に記録する
       default: false
     robots_exemptions:
       # robots.txt の例外の行 (t-6bc6)。組織の admin が capture-ledger に登録した行のうち、このクロールのこの段に
       # 効きうる物 (組織・期限・取り消し・人か機械か) を capture-ledger が選び、残りの枚数を付けて送る。
       # **必須にしない** —— 送らない古い capture-ledger では null で届き、plan_level が「例外なし」と読む。
       type: array
-      description: robots.txt の例外の行。当たる頁は、robots.txt が断っていても撮る。判じるのは plan_level。無ければ今までどおり robots.txt に従う
+      description: robots.txt の例外の行。当たるページは、robots.txt が断っていても撮る。判じるのは plan_level。無ければ今までどおり robots.txt に従う
       items:
         type: object
         properties:

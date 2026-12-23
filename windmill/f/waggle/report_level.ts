@@ -73,11 +73,11 @@ export interface PageResult {
   manifestLocation?: string;
   /** 書けなかった理由。taskId を持つ結果はこの 2 つのどちらか一方を持つ。 */
   manifestError?: string;
-  /** robots.txt を例外で外して撮った頁の、行の番号。`main` が `overridden` から付ける。外した頁にだけ在る。 */
+  /** robots.txt を例外で外して撮ったページの、行の番号。`main` が `overridden` から付ける。外したページにだけ在る。 */
   robotsExemptionId?: string;
 }
 
-/** `plan_level` が robots.txt を例外で外して通した頁と、その行の番号 (`plan_level.ts` の同名の型)。 */
+/** `plan_level` が robots.txt を例外で外して通したページと、その行の番号 (`plan_level.ts` の同名の型)。 */
 export interface Overridden {
   url: string;
   exemptionId: string;
@@ -117,14 +117,14 @@ export async function main(
   results: PageResult[],
   compiled: CompiledLevel,
   /**
-   * `plan_level` が robots.txt を例外で外して通した頁。flow が `results.plan.overridden` をそのまま渡す。
+   * `plan_level` が robots.txt を例外で外して通したページ。flow が `results.plan.overridden` をそのまま渡す。
    * `null`・`undefined` は空 (古い flow の形・行の無い段)。
    */
   overridden: Overridden[] | null = null,
 ): Promise<LevelOutcome> {
-  // **外した頁の結果に、行の番号を付ける。** flow の式ではなくここで付ける (単体試験の在る所に置く)。
-  // 外した頁が無ければ、送る本文は今までと 1 字も変わらない —— 例外を知らない capture-ledger は、知らない欄を
-  // 400 で断るので、欄は外した頁が在るときだけ出す。
+  // **外したページの結果に、行の番号を付ける。** flow の式ではなくここで付ける (単体試験の在る所に置く)。
+  // 外したページが無ければ、送る本文は今までと 1 字も変わらない —— 例外を知らない capture-ledger は、知らない欄を
+  // 400 で断るので、欄は外したページが在るときだけ出す。
   const exemptionOf = new Map(
     (Array.isArray(overridden) ? overridden : []).map((o) => [o.url, o.exemptionId]),
   );

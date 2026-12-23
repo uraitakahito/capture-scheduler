@@ -1,5 +1,5 @@
 /**
- * クロールの語を、旧い言い方で書いていないかを見張る。規則は下の RULES の 15 個。
+ * クロールの語を、旧い言い方で書いていないかを見張る。規則は下の RULES の 16 個。
  *
  * ## なぜ要るのか
  *
@@ -47,6 +47,9 @@
  *   2026-11 に（Jira CAPTURE-341）、BrowserHive が足した物（`browserhive:capture`・`behaviors/`・写しの行・
  *   シークレットの置き換え）に頼る文の呼び名を決めた。「BrowserHive の WACZ」「BrowserHive's WARC」は作り手を言うだけで、
  *   Profile に適合するかを言わない。仕様の名前（「BrowserHive の WACZ Profile」）は見ない
+ * - **page は「ページ」と書く。** 2026-12 に（Jira CAPTURE-155）、「頁」（page を 1 字で写した語）からそろえた
+ *   （docs・Windmill の説明と run のログ・smoke の出力・試験の名前とコメント。Web Capture の全 repo で
+ *   そろえると決めた）。同じ docs の中に「ページ」と「頁」が混ざっていた。この repo に「頁」を含む別の語は無いので、全部見る
  *
  * 書き手（人と Claude）は長くこの形で書いてきたので、見張らなければ戻ってくる。
  *
@@ -72,9 +75,10 @@
  *   置き場を兼ね、帳簿の語なのに「台帳が 400 で断る」と動く主語になっていた（capture-ledger・capture-workbench・
  *   browserhive も見張っている）
  * - 「BrowserHive の WACZ」「BrowserHive's WARC」: 形の並び（OLD_FORMAT_OWNER）。後ろに Profile が続く形は見ない
- * - 乱数の「控え」: 形の並び（OLD_RANDOM）。2026-11 に（t-azdk）、頁の JS が受け取った乱数を残すことを「乱数を記録する」、
+ * - 乱数の「控え」: 形の並び（OLD_RANDOM）。2026-11 に（t-azdk）、ページの JS が受け取った乱数を残すことを「乱数を記録する」、
  *   残した物を「乱数の記録」と替えた。「控える」はふつう「やめておく」と読まれ、乱数を使わない設定に見えた。「控えめ」の
  *   ような別の意味は見ない（capture-workbench・capture-ledger・browserhive も見張っている）
+ * - 「頁」: 全部
  *
  * ## 見ないもの
  *
@@ -206,7 +210,7 @@ const RULES: { find: (line: string) => boolean; say: string }[] = [
   {
     find: (line) => OLD_RANDOM.test(line),
     say:
-      "乱数の「控え」が残っています。頁の JS が受け取った乱数を残すことは「乱数を記録する」（記録した・記録しなかった）、" +
+      "乱数の「控え」が残っています。ページの JS が受け取った乱数を残すことは「乱数を記録する」（記録した・記録しなかった）、" +
       "残した物は「乱数の記録」と書きます（t-azdk）。",
   },
   {
@@ -215,6 +219,10 @@ const RULES: { find: (line: string) => boolean; say: string }[] = [
       "capture scripts の古い名前が残っています。置き場は「登録済みの capture scripts」、doctor の点検は「capture scripts」、" +
       "capture-ledger の API は `/api/capture-scripts`、CLI は `pnpm run capture-scripts …` と書きます（Windmill の script・" +
       "ページの JS・乱数を記録するスクリプトはそのまま。CAPTURE-506）。",
+  },
+  {
+    find: (line) => line.includes("頁"),
+    say: "「頁」が残っています。page は「ページ」と書きます（ページの行・ページの JS・robots.txt が断ったページ。CAPTURE-155）。",
   },
 ];
 

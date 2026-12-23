@@ -128,7 +128,7 @@ describe("main が robots_overrides を BrowserHive の要求へ運ぶ", () => {
     expect(bodies[0]).toMatchObject({ url: "http://site.test/a", robotsOverride: DECLARATION });
   });
 
-  it("外した頁の無いホストでは null で届く（渡されない引数）。「無い」と読み、鍵ごと送らない", async () => {
+  it("外したページの無いホストでは null で届く（渡されない引数）。「無い」と読み、鍵ごと送らない", async () => {
     for (const overrides of [null, undefined]) {
       const bodies = answering();
       await run({}, false, overrides);

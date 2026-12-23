@@ -31,14 +31,14 @@
  *
  * ## robots.txt の例外 (t-6bc6)
  *
- * 組織の admin が capture-ledger に登録した行 (ホスト・path の型・範囲・名乗り) に当たる頁は、robots.txt が
+ * 組織の admin が capture-ledger に登録した行 (ホスト・path の型・範囲・名乗り) に当たるページは、robots.txt が
  * 断っていても撮る。**判じるのはここ 1 か所。** どの行がこのクロールのこの段に効きうるか (組織・期限・取り消し・
  * 人か機械か・残りの枚数) は capture-ledger が決めて `robots_exemptions` で渡し、ここは robots.txt と path の型で判じる。
  *
- *   - robots.txt は今までどおり読み、`Crawl-delay` も効く。行が外すのは、robots.txt が断った頁だけ ——
- *     断っていない頁には何も付けない
- *   - 行の在るホストは、行の名乗りで撮る (断っていない頁も)。robots.txt を照らす名前も、その名乗りから決める
- *   - 外した頁の在るホストの間隔は 2000ms より詰めない
+ *   - robots.txt は今までどおり読み、`Crawl-delay` も効く。行が外すのは、robots.txt が断ったページだけ ——
+ *     断っていないページには何も付けない
+ *   - 行の在るホストは、行の名乗りで撮る (断っていないページも)。robots.txt を照らす名前も、その名乗りから決める
+ *   - 外したページの在るホストの間隔は 2000ms より詰めない
  *   - 行の形はここでも検査する。通らない行は当てない (今までどおり robots.txt に従う側に倒れる)
  */
 import robotsParser from "robots-parser";
@@ -104,7 +104,7 @@ export interface HostGroup {
    */
   userAgent: string | null;
   /**
-   * robots.txt を例外で外した頁の申告 (URL → 申告)。外した頁が在るときだけ持つ。`crawl_host` が、その頁の
+   * robots.txt を例外で外したページの申告 (URL → 申告)。外したページが在るときだけ持つ。`crawl_host` が、そのページの
    * 撮る要求にだけ付ける。
    */
   robotsOverrides?: Record<string, RobotsDeclaration>;
@@ -125,7 +125,7 @@ export interface Skipped {
   reason: string;
 }
 
-/** robots.txt を例外で外して通した頁と、その行の番号。 */
+/** robots.txt を例外で外して通したページと、その行の番号。 */
 export interface Overridden {
   url: string;
   exemptionId: string;
@@ -135,7 +135,7 @@ export interface Plan {
   groups: HostGroup[];
   /** 取らなかったものと理由。capture-ledger に報告して `crawl_pages` に残す。 */
   skipped: Skipped[];
-  /** robots.txt を例外で外して通した頁。`report_level` が結果に行の番号を付けて報告する。無ければ空。 */
+  /** robots.txt を例外で外して通したページ。`report_level` が結果に行の番号を付けて報告する。無ければ空。 */
   overridden: Overridden[];
   /** for-loop に渡す同時数。`host_parallelism` を BrowserHive のエンドポイントの数で頭打ちにしたもの。 */
   parallelism: number;
@@ -210,7 +210,7 @@ export const needsBrowserDefault = (userAgent: string): boolean =>
  * 撮る時に送られる字。**BrowserHive の `resolveUserAgent` (`src/capture/page-capturer.ts`) と同じ決まり** ——
  * 空なら browser の既定の字、`{chrome}` は既定の字の `HeadlessChrome/` を `Chrome/` にした物。置き換える字は
  * 関数で渡す (字の中の `$` を `String.replace` の記号として読ませない)。ずれれば読む字と撮る字が食い違うので、
- * e2e (`user-agent.e2e.test.ts`) が、robots.txt と頁に同じ字が届くことを見張る。
+ * e2e (`user-agent.e2e.test.ts`) が、robots.txt とページに同じ字が届くことを見張る。
  */
 export const capturedUserAgent = (asked: string, browserDefault: string): string =>
   asked === ""
@@ -266,7 +266,7 @@ const askIdentity = async (target: string, caPem: string): Promise<EndpointIdent
  *
  * **答えたのに欄が無いエンドポイント (BrowserHive v32.3.0 より前) が 1 つでも在れば落とす。** そのエンドポイントは取り込みを
  * 受けるので (`crawl_host` は busy か届かない時だけ次へ進む)、黙って外すと、新しいエンドポイントの字で読んだ robots.txt と、
- * 古い browser の字で撮る頁が食い違う。
+ * 古い browser の字で撮るページが食い違う。
  *
  * 繋がったエンドポイントどうしで字が割れるのは、Chromium の版を 1 台ずつ替えた時。全部の Chromium の版を揃えれば戻る。
  */
@@ -325,7 +325,7 @@ const fetchRobots = async (host: string, scheme: string, userAgent: string) => {
 // 検査を通らずに入った行を、ここで当てない。決まりを変える時は、capture-ledger の側と字を揃える。
 const PATH_PATTERN_MAX = 256;
 const USER_AGENT_MAX = 512;
-/** 道具の名と、任意の括弧の注 1 つ。注に書けるのは、名乗りを説明する頁の URL (`+https://…` か `+http://…`) だけ。 */
+/** 道具の名と、任意の括弧の注 1 つ。注に書けるのは、名乗りを説明するページの URL (`+https://…` か `+http://…`) だけ。 */
 const USER_AGENT_FORM =
   /^BrowserHive\/[0-9A-Za-z.+-]{1,32}(?: \(\+(https?:\/\/[\x21-\x27\x2a-\x7e]+)\))?$/;
 /** browser と、よく知られたクローラの印の語。字のどこに在っても断る (大文字小文字を問わない)。 */
@@ -427,7 +427,7 @@ export const exemptionProblem = (row: unknown): string | undefined => {
   return undefined;
 };
 
-/** 外した頁の在るホストの間隔の下限。クロールの頼みで間隔を 0 にできても、例外で外すホストでは詰めない。 */
+/** 外したページの在るホストの間隔の下限。クロールの頼みで間隔を 0 にできても、例外で外すホストでは詰めない。 */
 const EXEMPTION_MIN_DELAY_MS = 2000;
 
 /** 検査を通った行と、この段での残りの枚数 (外すたびに減らす。渡された行は書き換えない)。 */
@@ -527,8 +527,8 @@ export async function main(
   const overridden: Overridden[] = [];
   const rawEndpoints = await wmill.getVariable("u/admin/browserhive_endpoints");
 
-  // **名乗りはホストごとに、robots.txt を読む前に決める。** この段で効く行が在れば、そのホストの頁はみな (robots.txt が
-  // 断っていない頁も) 行の名乗りで撮り、robots.txt もその名乗りで読んで照らす —— 相手に見せる名前と、規則を読む名前を揃える。
+  // **名乗りはホストごとに、robots.txt を読む前に決める。** この段で効く行が在れば、そのホストのページはみな (robots.txt が
+  // 断っていないページも) 行の名乗りで撮り、robots.txt もその名乗りで読んで照らす —— 相手に見せる名前と、規則を読む名前を揃える。
   const hosts = [...byHost].map(([host, list]) => {
     const exemptions = exemptionsFor(usable, host, depth);
     const userAgent = exemptions[0]?.row.userAgent ?? user_agent;
@@ -579,7 +579,7 @@ export async function main(
     const allowed: string[] = [];
     const robotsOverrides: Record<string, RobotsDeclaration> = {};
     for (const c of list) {
-      // **robots.txt が断っていない頁には何も付けない。** 行が外すのは、断られた頁だけ。
+      // **robots.txt が断っていないページには何も付けない。** 行が外すのは、断られたページだけ。
       if (robots === undefined || robots.isDisallowed(c.url, token) !== true) {
         allowed.push(c.url);
         continue;
@@ -613,7 +613,7 @@ export async function main(
       typeof crawlDelaySec === "number" && Number.isFinite(crawlDelaySec)
         ? Math.max(per_host_delay_ms, Math.round(crawlDelaySec * 1000))
         : per_host_delay_ms;
-    // robots.txt を例外で外した頁の在るホストは、2000ms より詰めない (クロールの頼みで間隔を 0 にできても)。
+    // robots.txt を例外で外したページの在るホストは、2000ms より詰めない (クロールの頼みで間隔を 0 にできても)。
     const delayMs = overrode ? Math.max(politeDelayMs, EXEMPTION_MIN_DELAY_MS) : politeDelayMs;
 
     // 前の段でこのホストを触り終えてからの経過を差し引く。

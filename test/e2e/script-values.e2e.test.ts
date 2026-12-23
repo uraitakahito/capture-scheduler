@@ -21,14 +21,14 @@ import {
 } from "./helpers/wacz.js";
 
 /**
- * **クロールごとの値 —— 変数とシークレット —— が、capture-ledger → flow → crawl_host → BrowserHive → 頁 と運ばれ、
+ * **クロールごとの値 —— 変数とシークレット —— が、capture-ledger → flow → crawl_host → BrowserHive → ページ と運ばれ、
  * 残るべき所にだけ残る。**
  *
  * 単体で見えるのは「crawl_host が要求に載せる形」までで、flow が `variables` / `secrets` を運ぶか
- * (`flow.yaml` の input_transforms) と、頁の中の受け皿 (`defineParams` が読む `__bh.vars` と `__bh.secrets`)
+ * (`flow.yaml` の input_transforms) と、ページの中の受け皿 (`defineParams` が読む `__bh.vars` と `__bh.secrets`)
  * に届くかは、本物を通さないと言えない。判定は 3 か所で採る:
  *
- *   - **頁の中に届いたか** —— その場の TS が印を web-fixtures に送る。相手のリクエストログで見る
+ *   - **ページの中に届いたか** —— その場の TS が印を web-fixtures に送る。相手のリクエストログで見る
  *   - **capture-ledger の行** —— `GET /api/crawls/:id` の `variables` (値) と `secrets` (名前と path と `archive`)
  *   - **BrowserHive WACZ** —— `datapackage.json` の `browserhive:capture.settings.variables` (値) と
  *     `browserhive:capture.settings.secrets` (名前だけ)。シークレットの値は **全 member のどこにも無い**。
@@ -49,7 +49,7 @@ const sendsVariable = (name: string): string =>
   `import { z } from "zod";\n\n(async () => {\n  const { ${name} } = defineParams(z.object({ ${name}: z.string().min(1) }));\n  void fetch("/plain-html?var=" + encodeURIComponent(${name}));\n})();\n`;
 
 /**
- * シークレットの**長さだけ**を送る。頁に届いたかだけを見る試験で使う (値そのものを通信に載せる場面は、下の
+ * シークレットの**長さだけ**を送る。ページに届いたかだけを見る試験で使う (値そのものを通信に載せる場面は、下の
  * `sendsSecret` の試験)。
  */
 const sendsSecretLength = (name: string): string =>
@@ -160,7 +160,7 @@ afterAll(async () => {
 });
 
 describe("クロールごとの値 —— 変数とシークレット", () => {
-  it("変数が頁に届き、capture-ledger の行と WACZ の settings に同じ値が残る", async () => {
+  it("変数がページに届き、capture-ledger の行と WACZ の settings に同じ値が残る", async () => {
     await resetFixtures();
     const value = `v-${randomUUID().slice(0, 8)}`;
     const seed = `${FIXTURES}/plain-html`;
@@ -183,12 +183,12 @@ describe("クロールごとの値 —— 変数とシークレット", () => {
     );
     expect(got["state"], String(got["error"])).toBe("succeeded");
 
-    // ① 頁の中に届いた —— 受け皿の __bh.vars から読んだ値が、相手のリクエストログに在る
+    // ① ページの中に届いた —— 受け皿の __bh.vars から読んだ値が、相手のリクエストログに在る
     const counts = await requestCounts();
     expect(counts["/plain-html"], "取り込みが届いていない").toBeGreaterThan(0);
     expect(
       counts[`/plain-html?var=${encodeURIComponent(value)}`] ?? 0,
-      "変数が頁に届いていない —— flow の variables・crawl_host・BrowserHive の受け皿のどれかで切れている",
+      "変数がページに届いていない —— flow の variables・crawl_host・BrowserHive の受け皿のどれかで切れている",
     ).toBeGreaterThan(0);
 
     // ② capture-ledger の行に固定された値
@@ -206,7 +206,7 @@ describe("クロールごとの値 —— 変数とシークレット", () => {
     );
   });
 
-  it("シークレットが頁に届き、WACZ にも capture-ledger にも Windmill の run にも値は残らない", async () => {
+  it("シークレットがページに届き、WACZ にも capture-ledger にも Windmill の run にも値は残らない", async () => {
     await resetFixtures();
     // 16 進 24 字。8 字以上なので BrowserHive のログの伏せ字にも掛かる長さ
     const value = randomBytes(12).toString("hex");
@@ -231,12 +231,12 @@ describe("クロールごとの値 —— 変数とシークレット", () => {
     );
     expect(got["state"], String(got["error"])).toBe("succeeded");
 
-    // ① 頁の中に届いた —— 長さの印。値そのものは通信に出していない
+    // ① ページの中に届いた —— 長さの印。値そのものは通信に出していない
     const counts = await requestCounts();
     expect(counts["/plain-html"], "取り込みが届いていない").toBeGreaterThan(0);
     expect(
       counts[`/plain-html?len=${String(value.length)}`] ?? 0,
-      "シークレットが頁に届いていない —— flow の secrets・crawl_host の getVariable・BrowserHive の受け皿のどれかで切れている",
+      "シークレットがページに届いていない —— flow の secrets・crawl_host の getVariable・BrowserHive の受け皿のどれかで切れている",
     ).toBeGreaterThan(0);
 
     // ② capture-ledger の行: 名前と path だけ。値はどこにも無い

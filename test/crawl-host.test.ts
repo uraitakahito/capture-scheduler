@@ -496,7 +496,7 @@ describe("一過性の失敗の再試行", () => {
   });
 
   it("方針を守れなかった失敗 (policy) は再試行しない —— 撮り直しても同じ要求が相手に届く", async () => {
-    // BrowserHive v18.0.0 から。deny に当たる WebSocket を開いた頁は、撮り直しても同じ WebSocket を開く。
+    // BrowserHive v18.0.0 から。deny に当たる WebSocket を開いたページは、撮り直しても同じ WebSocket を開く。
     const calls: Call[] = [];
     const endpoint = fakeEndpoint("bh-1", {
       calls,
@@ -525,7 +525,7 @@ describe("一過性の失敗の再試行", () => {
     expect(result!.skipReason).toBe("failed");
   });
 
-  it("主の頁の renderer の crash (renderer_crashed) は再試行しない —— 同じ頁は同じ所で落ちる", async () => {
+  it("主のページの renderer の crash (renderer_crashed) は再試行しない —— 同じページは同じ所で落ちる", async () => {
     // BrowserHive v28.0.0 から。v27 までは同じ事故が timeout を名乗り、ここで撮り直していた。
     const calls: Call[] = [];
     const endpoint = fakeEndpoint("bh-1", {
@@ -728,7 +728,7 @@ describe("ページで走らせる capture scripts", () => {
 /**
  * **クロールごとの値を運ぶ。** 変数は capture-ledger が固定した名前 → 値、シークレットは `main` が Windmill の
  * 変数から解いた名前 → 値。この層は中身を見ず、要求の `variables` / `secrets` に載せるだけ。
- * 頁の中では受け皿の `__bh.vars` (capture scripts は `defineParams` で読む) / `__bh.secrets` になる。
+ * ページの中では受け皿の `__bh.vars` (capture scripts は `defineParams` で読む) / `__bh.secrets` になる。
  */
 describe("頼まれた User-Agent", () => {
   const formats = { webp: false, html: false, links: false, mhtml: false, wacz: true };
@@ -793,10 +793,10 @@ describe("乱数の記録 (recordRandom)", () => {
 });
 
 /**
- * robots.txt の例外 (t-6bc6)。`plan_level` が外した頁の申告を、その頁の要求にだけ `robotsOverride` として付ける。
+ * robots.txt の例外 (t-6bc6)。`plan_level` が外したページの申告を、そのページの要求にだけ `robotsOverride` として付ける。
  * BrowserHive は確かめずに WACZ に書くので、WACZ を撮らない要求には付けない (付けると 400)。
  */
-describe("robots.txt を例外で外した頁の申告 (robotsOverride)", () => {
+describe("robots.txt を例外で外したページの申告 (robotsOverride)", () => {
   const DECLARATION = {
     exemptionId: "7",
     reason: "公開の告知を残す",
@@ -829,7 +829,7 @@ describe("robots.txt を例外で外した頁の申告 (robotsOverride)", () => 
     return seen as { url: string; robotsOverride?: unknown }[];
   };
 
-  it("外した頁の要求にだけ、申告をそのまま付ける。map に無い URL には付けない", async () => {
+  it("外したページの要求にだけ、申告をそのまま付ける。map に無い URL には付けない", async () => {
     const [exempt, open] = await sendWith(true, { [EXEMPT]: DECLARATION });
     expect(exempt!.robotsOverride).toEqual(DECLARATION);
     expect(open).not.toHaveProperty("robotsOverride");
@@ -1031,7 +1031,7 @@ describe("シークレットを解く", () => {
 
   it("フォルダの外の path は読まずに投げ、名前と path を言う", async () => {
     // capture-ledger が path を組むので届かないはず。届いたら運ぶ途中で入れ替わったか capture-ledger が壊れたかで、
-    // 黙って他の変数 (ledger_client など) を読んで頁に渡してはいけない。
+    // 黙って他の変数 (ledger_client など) を読んでページに渡してはいけない。
     const { asked, read } = reads({ "u/admin/ledger_client": "the-ledger-client" });
     await expect(resolveSecrets({ api_token: "u/admin/ledger_client" }, read)).rejects.toThrow(
       /secret api_token: u\/admin\/ledger_client は f\/waggle_secrets\/ の下ではない/,

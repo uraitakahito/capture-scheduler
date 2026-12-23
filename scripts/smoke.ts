@@ -12,9 +12,9 @@
  * capture-ledger が指す合本の `replay.json` を replayweb-player の `/wacz/<鍵>` から読んで、この回の archive が入っているかを見る
  * (`smoke/read-replay-bundle.ts`)。合本の段は capture-ledger の 200 の失敗では投げない (クロールを止めないため) ので、
  * run が緑でも合本が書けたとは限らない。続けて索引の段の答え (載らなかった 0 本・載せた 1 本以上) を照らす。
- * 既定の頁 (web-fixtures の印付きの頁。印は撮るたびに変える) なら、その印で capture-ledger の検索を引き、
+ * 既定のページ (web-fixtures の印付きのページ。印は撮るたびに変える) なら、その印で capture-ledger の検索を引き、
  * この回の archive の当たりの時点が、BrowserHive WACZ のページ一覧から予想した時点と同じかまで照らす
- * (`smoke/read-search.ts`)。URL を渡したときは、検索は照らさない (その頁で当たる語が分からない)。
+ * (`smoke/read-search.ts`)。URL を渡したときは、検索は照らさない (そのページで当たる語が分からない)。
  *
  * 撮れなかったら、落ちた段と直し方を言う (`smoke/read-crawl.ts`)。**自分が始めたクロールは
  * 必ず締める** —— running のまま残すと、以後の起動が全部 409 になる。flow がまだ走っていれば、
@@ -94,7 +94,7 @@ const FIXTURES = "http://web-fixtures.capture-ledger:8080";
  * 開発のスタックの決まったポート。
  */
 const REPLAYWEB_PLAYER = "http://127.0.0.1:8899";
-/** 既定の頁と、検索に使う語 (撮るたびに変わる印)。URL を渡したときは無い。 */
+/** 既定のページと、検索に使う語 (撮るたびに変わる印)。URL を渡したときは無い。 */
 const target =
   positionals[0] === undefined
     ? smokeTarget(FIXTURES, Date.now(), Math.random().toString(36).slice(2, 8))
@@ -537,7 +537,7 @@ const replayJsonProblem = readReplayJson(
 if (replayJsonProblem !== undefined) report(replayJsonProblem, crawl);
 say(
   "合本",
-  `r${String(replayBundleOutcome.rev)} を書いた —— 頁 ${String(replayBundleOutcome.pages)}・` +
+  `r${String(replayBundleOutcome.rev)} を書いた —— ページ ${String(replayBundleOutcome.pages)}・` +
     `WACZ ${String(replayBundleOutcome.members)} 本。` +
     `replayweb-player の /wacz/${pointed.replayBundle.key} にこの回の archive が在る`,
 );
@@ -561,7 +561,7 @@ say(
 // ── 検索 ──────────────────────────────────────────────────────────────
 
 if (target === undefined) {
-  say("検索", "URL を渡したので照らさない (照らすのは既定の印付きの頁のとき)");
+  say("検索", "URL を渡したので照らさない (照らすのは既定の印付きのページのとき)");
 } else {
   // 当たるはずの時点は、その BrowserHive WACZ のページ一覧から決める (写しの行があれば写しの時点だけ)。
   const pagesJsonl =

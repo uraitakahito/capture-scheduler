@@ -82,7 +82,7 @@ const reachable = async (url: string, what: string): Promise<void> => {
 
 // ── サインインできたかの印 ─────────────────────────────────────────
 
-/** authzdesk の頁の上に、サインインした人の名が出ている。 */
+/** authzdesk のページの上に、サインインした人の名が出ている。 */
 const deskSignedIn = async (page: Page, username: string): Promise<boolean> =>
   (await page.$eval("header .who", (el) => el.textContent?.trim()).catch(() => undefined)) ===
   username;

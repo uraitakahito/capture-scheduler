@@ -16,7 +16,7 @@ Windmill は capture-ledger のスタックの 2 つを使う。OpenFGA には�
 
 **§4 の capture scripts を忘れないこと。** BrowserHive は走らせるものの顔ぶれを持たないので、
 `scripts` 表が空だと、クロールはページの中で何も走らせない —— スクロールも遅延読み込みも
-起きないまま、成功したアーカイブが出る（`recordRandom` を頼んだクロールの頁には BrowserHive 自身の乱数を記録するスクリプトが
+起きないまま、成功したアーカイブが出る（`recordRandom` を頼んだクロールのページには BrowserHive 自身の乱数を記録するスクリプトが
 入るが、乱数を記録するだけでスクロールはしない）。下の `doctor` の **capture scripts** がそれを言う。
 
 ```sh
@@ -203,12 +203,12 @@ pnpm run idp:grant
 ```sh
 cd ../capture-scheduler
 pnpm run doctor   # 点検を順に。全部 ✓ なら、クロールが最後まで走る設定になっている
-pnpm run smoke    # web-fixtures の頁を 1 本撮り、WACZ を取り出せて検索に当たれば「撮れた」
+pnpm run smoke    # web-fixtures のページを 1 本撮り、WACZ を取り出せて検索に当たれば「撮れた」
 ```
 
 smoke が既定で撮るのは、capture-ledger のスタックにいる
-[web-fixtures](https://github.com/uraitakahito/web-fixtures) の印付きの頁
-（`http://web-fixtures.capture-ledger:8080/marked/page/smoke?tag=<印>`）。印は撮るたびに変わり、頁は
+[web-fixtures](https://github.com/uraitakahito/web-fixtures) の印付きのページ
+（`http://web-fixtures.capture-ledger:8080/marked/page/smoke?tag=<印>`）。印は撮るたびに変わり、ページは
 それを題と本文に書くので、capture-ledger の検索をその印で引けば、この回の archive にだけ当たる（前の回の取り込みは
 混ざらない）。`example.com` のような例示の名前は、
 ネットワークによって答えが変わる（ルータが `127.0.0.1` を返すことがある）ので使わない。web-fixtures は
@@ -266,7 +266,7 @@ BrowserHive WACZ（[BrowserHive WACZ Profile](https://uraitakahito.github.io/bro
 run      http://127.0.0.1:8000/run/01a0ba19-…?workspace=crawler
 終わり   succeeded (max_depth) —— 撮ったページ 1・6 秒
 取り出す archive 928d640f-… の先頭が PK (WACZ = zip)
-合本     r1 を書いた —— 頁 3・WACZ 1 本。replayweb-player の /wacz/org/acme/crawls/545e912c-…/r1/replay.json にこの回の archive が在る
+合本     r1 を書いた —— ページ 3・WACZ 1 本。replayweb-player の /wacz/org/acme/crawls/545e912c-…/r1/replay.json にこの回の archive が在る
 索引     載せたアーカイブ 1 本・載らなかった 0 本・索引の件数 2
 検索     「smokemh5k2x1fq3」で archive 928d640f-… の after-load・after-capture-scripts が当たる (ページ一覧から予想した時点と同じ)
 撮れた   http://web-fixtures.capture-ledger:8080/marked/page/smoke?tag=smokemh5k2x1fq3

@@ -23,7 +23,7 @@ beforeAll(async () => {
 });
 
 describe("枠の中のリンクを辿る", () => {
-  it("frameset の起点から、menu の枠のリンクを辿る（robots の禁じた頁は要求しない）", async () => {
+  it("frameset の起点から、menu の枠のリンクを辿る（robots の禁じたページは要求しない）", async () => {
     await resetFixtures();
     const crawlId = await api.start({
       seeds: [`${FIXTURES}/links/frameset`],
@@ -34,13 +34,13 @@ describe("枠の中のリンクを辿る", () => {
     expect(got["state"], `stopReason=${String(got["stopReason"])}`).toBe("succeeded");
 
     const paths = Object.keys(await requestCounts());
-    // 枠の文書は、頁を描くときに Chrome が取る。
+    // 枠の文書は、ページを描くときに Chrome が取る。
     expect(paths).toContain("/links/frame/menu");
     // 次の段: menu の枠の中のリンク。一番上の文書だけを読む一式では 1 本も来ない。
     for (const leaf of ["/links/leaf/1", "/links/leaf/2", "/links/leaf/3"]) {
       expect(paths, `${leaf} が要求されていない`).toContain(leaf);
     }
-    expect(paths, "robots が禁じた頁に触れた").not.toContain("/links/hidden");
+    expect(paths, "robots が禁じたページに触れた").not.toContain("/links/hidden");
     // leaf にはリンクが無いので、深さ 1 で残りは無い。
     expect(got["stopReason"]).toBe("completed");
     expect(Number(got["pagesCaptured"])).toBe(4);

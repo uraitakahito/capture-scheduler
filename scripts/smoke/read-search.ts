@@ -3,7 +3,7 @@
  *
  * capture-ledger は段の報告の時点でクロールを succeeded にし、その後に flow の索引の段が走る。だから succeeded を
  * 見ただけでは、索引が載ったかは分からない —— smoke は段の run の終わりを待ち、索引の段の答え
- * (`pending・indexed・failed・pages`) を読み、撮った頁の語で capture-ledger の検索を引いて、当たった時点を照らす。
+ * (`pending・indexed・failed・pages`) を読み、撮ったページの語で capture-ledger の検索を引いて、当たった時点を照らす。
  *
  * **当たるはずの時点は、その BrowserHive WACZ のページ一覧から決める。** BrowserHive v25.0.0 から、ページ一覧の
  * 1 行目は取り込んだ文書の行 (stage が無い) で、写しがあればその後に時点ごとの行が並ぶ。capture-ledger
@@ -26,13 +26,13 @@ const parse = (line: string): unknown => {
   }
 };
 
-/** smoke が既定で撮る、web-fixtures の印付きの頁の名前 (`/marked/page/:name`)。 */
+/** smoke が既定で撮る、web-fixtures の印付きのページの名前 (`/marked/page/:name`)。 */
 export const SMOKE_PAGE = "smoke";
 
 /**
- * smoke が既定で撮る頁と、検索に使う語。
+ * smoke が既定で撮るページと、検索に使う語。
  *
- * web-fixtures の印付きの頁は、題に `title-<名前>-<印>`、本文に `text-<名前>-<印>` を書く。**印を
+ * web-fixtures の印付きのページは、題に `title-<名前>-<印>`、本文に `text-<名前>-<印>` を書く。**印を
  * 撮るたびに変える**ので、印で引けば、この回の archive にだけ当たる —— 前の回の取り込みが索引に
  * 残っていても混ざらない (検索は 1 回 50 件まで。同じ語の当たりが溜まると、この回が外れうる)。
  * 印は web-fixtures の決まり (`^[a-z0-9-]{1,32}$`) に収め、`-` を含めない —— capture-ledger の解析器は `-` で
