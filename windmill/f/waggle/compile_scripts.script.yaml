@@ -9,6 +9,52 @@ lock: "!inline f/waggle/compile_scripts.script.lock"
 kind: script
 schema:
   properties:
+    hidden_scripts:
+      type: array
+      description: ""
+      default: null
+      format: resource-hidden_script
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: ""
+            originalType: string
+          version:
+            type: number
+            description: ""
+          alias:
+            type: string
+            description: ""
+            originalType: string
+          nonce:
+            type: string
+            description: ""
+            originalType: string
+          options:
+            type: object
+            description: ""
+            format: resource-record
+          phase:
+            type: string
+            description: ""
+            enum:
+              - preload
+              - behavior
+            originalType: enum
+          position:
+            type: number
+            description: ""
+          sha256:
+            type: string
+            description: ""
+            originalType: string
+          source:
+            type: string
+            description: ""
+            originalType: string
+      originalType: record[]
     scripts:
       type: array
       description: ""
@@ -24,6 +70,19 @@ schema:
           version:
             type: number
             description: ""
+          hidden:
+            type: object
+            description: ""
+            format: resource-hidden
+            properties:
+              alias:
+                type: string
+                description: ""
+                originalType: string
+              nonce:
+                type: string
+                description: ""
+                originalType: string
           options:
             type: object
             description: ""

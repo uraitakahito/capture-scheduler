@@ -71,6 +71,29 @@ value:
           variables:
             type: javascript
             expr: flow_input.variables
+          # 中身を隠す capture scripts (CAPTURE-74)。scripts とは別に届き、変換の前に 1 本の並びに戻す
+          hidden_scripts:
+            type: javascript
+            expr: flow_input.hidden_scripts
+    # **隠す capture scripts の原本を、取り込みの前に預ける。** 指紋だけの WACZ が在るのに原本が無い、を残さない。
+    # 受けたと返らなければ段ごと落ち、BrowserHive には何も届かない。隠す本が無ければ何も呼ばない。
+    - id: deposit
+      summary: 隠す capture scripts の原本を capture-ledger に預ける
+      value:
+        type: script
+        path: f/waggle/deposit_scripts
+        input_transforms:
+          crawl_id:
+            type: javascript
+            expr: flow_input.crawl_id
+          scripts:
+            type: javascript
+            expr: results.compile.scripts
+      # 同じ物の 2 度目は無害で、まだ何も撮っていない。capture-ledger の起こし直しを待てるだけ試す
+      retry:
+        constant:
+          attempts: 2
+          seconds: 30
     - id: hosts
       summary: ホストごとに並列、ホスト内は逐次
       value:
@@ -336,6 +359,38 @@ schema:
             type: string
           options:
             type: object
+    hidden_scripts:
+      # 中身を archive に残さない capture scripts (CAPTURE-74)。**scripts に欄を足さず、別の入力にしてある** ——
+      # これを知らない古い flow は入力ごと使わないので、その本は走らないだけで済み、名前と中身は archive に残らない。
+      # **必須にしない** —— 隠す本の無いクロールと古い capture-ledger では null で届く。
+      type: array
+      description: 中身を archive に残さない capture scripts。無ければ、どれも中身を残す
+      items:
+        type: object
+        properties:
+          position:
+            type: integer
+            description: scripts と合わせた 1 本の並びの中の位置 (0 から)
+            minimum: 0
+          alias:
+            type: string
+            description: archive に残る名前 (hidden-1)
+          nonce:
+            type: string
+            description: 指紋に混ぜる乱数 (小文字の 16 進 64 字)。archive には残らない
+          id:
+            type: string
+          version:
+            type: integer
+          phase:
+            type: string
+          source:
+            type: string
+          sha256:
+            type: string
+          options:
+            type: object
+            description: 必ず空 (別名では設定を引けない)
     artifact_sink:
       # 成果物の送り先。**必須にしない** —— 省けば BrowserHive は従来どおり自前の
       # 保管庫へ書くので、2 つの経路が同時に生きる。切り替えを 1 本のクロールから
@@ -432,7 +487,7 @@ schema:
                 type: string
   # capture-ledger が送るのは crawl_id / depth / level_key / frontier / 間隔 / 並列度 /
   # capture_formats / signing / scripts / variables / secrets / secret_archive / user_agent / record_random と、受け取り先を
-  # 出している配備では artifact_sink、robots.txt の例外を知る版では robots_exemptions。並列度は plan_level が BrowserHive のエンドポイントの数で頭打ちにしてから for-loop に渡る。
+  # 出している配備では artifact_sink、robots.txt の例外を知る版では robots_exemptions、中身を隠す capture scripts が在るクロールでは hidden_scripts。並列度は plan_level が BrowserHive のエンドポイントの数で頭打ちにしてから for-loop に渡る。
   # schema に無い入力を capture-ledger が送っても、Windmill は既定で引数を schema に照らさないので断らない (frontier の
   # 要素の lastFinishedAt も、ここに書いていないのに plan_level まで届いている)。
   # capture-ledger は自分がコンテナからどう見えるかを知らないし、flow の資格 (u/admin/ledger_client) も持っていない。

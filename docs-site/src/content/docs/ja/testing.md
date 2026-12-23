@@ -50,11 +50,11 @@ script が import するのは `windmill-client` で、`plan_level.ts` だけが
 `vi.stubGlobal("fetch", …)` と `vi.mock("windmill-client", …)`。`plan_level` の `fetch` は、robots.txt と、名乗りを解くのに
 要る時だけ BrowserHive の `GET /status` に答える（`test/plan-level.test.ts` の `serving`。送った名乗りも記録する）。
 
-`flow.yaml` そのものを読む単体が 1 本ある（`crawl-level-flow.test.ts`）。`plan_level`・`crawl_host`・`report_level`・
+`flow.yaml` そのものを読む単体が 1 本ある（`crawl-level-flow.test.ts`）。`plan_level`・`compile_scripts`・`crawl_host`・`report_level`・
 `fail_crawl` の引数（`.script.yaml` の schema）は全部、その段の `input_transforms` が運ぶこと（`fail_crawl` は
 failure_module）。値の出どころも押さえる —— `secret_archive`・`record_random`・`level_key`・`depth`・`robots_exemptions` は
 flow の入力から、ホストの `userAgent` と `robotsOverrides` は `plan_level` の束から、`overridden` は `plan_level` の結果から。
-`level_key` が必須であることと、report の段が 30 秒の間隔で 5 回再試行することも見る。見るのは形だけで、Windmill が値を
+原本を預ける段（`deposit_scripts`）が変換の後・取り込みの前に在ること、`level_key` が必須であることと、report の段が 30 秒の間隔で 5 回再試行することも見る。見るのは形だけで、Windmill が値を
 届けるかはいまも e2e の問い。`crawl-host-main.test.ts` は `windmill-client` と `fetch` を差し替えて `crawl_host` の `main` そのものを
 呼び、flow から渡された物（`secret_archive`）が BrowserHive の要求まで届くかを見る。
 

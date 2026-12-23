@@ -11,6 +11,7 @@ import {
   ServerUnavailable,
   type Answer,
   type BusyRetry,
+  type CrawlScript,
   type Endpoint,
 } from "../windmill/f/waggle/crawl_host.js";
 import { SECRETS_FOLDER_NAME } from "../scripts/doctor/windmill-contents.js";
@@ -653,7 +654,7 @@ describe("ページで走らせる capture scripts", () => {
     options: Record<string, unknown> = {},
   ) => ({ id, version: 3, phase, source: `/* ${id} */`, sha256: "e".repeat(64), options });
 
-  const sendWith = async (scripts: ReturnType<typeof script>[]) => {
+  const sendWith = async (scripts: CrawlScript[]) => {
     const seen: unknown[] = [];
     await captureHost(
       [fakeEndpoint("bh-1", { seen })],
@@ -691,7 +692,7 @@ describe("ページで走らせる capture scripts", () => {
 
   it("version は送らない —— 版は capture-ledger の言葉", async () => {
     // BrowserHive の `Script` は id / source / sha256 / options しか持たない。
-    // どの版が走ったかは `crawls.scripts` とサーバのログが答える。
+    // どの版が走ったかは `crawls.capture_scripts` とサーバのログが答える。
     const req = await sendWith([script("autoscroll", "behavior")]);
     expect(req.behaviors?.[0]).toEqual({
       id: "autoscroll",
@@ -716,6 +717,23 @@ describe("ページで走らせる capture scripts", () => {
     const req = await sendWith([]);
     expect(req).not.toHaveProperty("behaviors");
     expect(req).not.toHaveProperty("preload");
+  });
+
+  it("中身を隠す本は、どちらの phase でも別名と digest で送り、元の名前は要求に載せない", async () => {
+    const nonce = "5f".repeat(32);
+    const req = await sendWith([
+      { ...script("secret-a", "preload"), source: "a()", hidden: { alias: "hidden-1", nonce } },
+      script("autoscroll", "behavior"),
+      { ...script("secret-b", "behavior"), source: "b()", hidden: { alias: "hidden-2", nonce } },
+    ]);
+    expect(req.preload).toEqual([
+      { id: "hidden-1", source: "a()", sha256: "e".repeat(64), digest: { nonce } },
+    ]);
+    expect(req.behaviors).toEqual([
+      { id: "autoscroll", source: "/* autoscroll */", sha256: "e".repeat(64) },
+      { id: "hidden-2", source: "b()", sha256: "e".repeat(64), digest: { nonce } },
+    ]);
+    expect(JSON.stringify(req)).not.toContain("secret-");
   });
 
   it("片方しか無ければ、その phase だけを送る", async () => {

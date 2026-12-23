@@ -155,3 +155,44 @@ describe("flow が段の鍵を運ぶ", () => {
     expect(failure.value.input_transforms?.["level_key"]?.expr).toBe("flow_input.level_key");
   });
 });
+
+/**
+ * 中身を隠す capture scripts (CAPTURE-74)。`scripts` に欄を足さず別の入力にしてあるのは、これを知らない古い flow が
+ * 名前と中身を BrowserHive に送らないようにするため。原本は、取り込みの前に capture-ledger に預ける。
+ */
+describe("flow が中身を隠す capture scripts を運ぶ", () => {
+  const step = (id: string) => flow.value.modules.find((module) => module.id === id);
+
+  it("hidden_scripts は flow の schema に scripts と別の並びで在り、必須ではない", () => {
+    expect(flow.schema.properties["hidden_scripts"]).toMatchObject({ type: "array" });
+    expect(flow.schema.required).not.toContain("hidden_scripts");
+    const { items } = flow.schema.properties["scripts"] as {
+      items: { properties: Record<string, unknown> };
+    };
+    expect(Object.keys(items.properties)).not.toEqual(expect.arrayContaining(["nonce"]));
+  });
+
+  it("compile の段は compile_scripts の引数を全部運び、hidden_scripts は flow の入力そのまま", () => {
+    expect(Object.keys(step("compile")?.value.input_transforms ?? {}).sort()).toEqual(
+      Object.keys(schemaOf("compile_scripts")).sort(),
+    );
+    expect(step("compile")?.value.input_transforms?.["hidden_scripts"]).toEqual({
+      type: "javascript",
+      expr: "flow_input.hidden_scripts",
+    });
+  });
+
+  it("原本を預ける段は、変換の後・取り込みの前に在り、変換した物をそのまま受ける", () => {
+    const ids = flow.value.modules.map((module) => module.id);
+    expect(ids.slice(ids.indexOf("compile"), ids.indexOf("hosts") + 1)).toEqual([
+      "compile",
+      "deposit",
+      "hosts",
+    ]);
+    expect(step("deposit")?.value.path).toBe("f/waggle/deposit_scripts");
+    expect(step("deposit")?.value.input_transforms).toEqual({
+      crawl_id: { type: "javascript", expr: "flow_input.crawl_id" },
+      scripts: { type: "javascript", expr: "results.compile.scripts" },
+    });
+  });
+});

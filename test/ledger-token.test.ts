@@ -5,11 +5,12 @@ import { LEDGER_CLIENT, LEDGER_CLIENT_VAR, TOKEN } from "./helpers/ledger-token.
 /**
  * flow の段が capture-ledger に名乗るトークンの取り方 (`ledgerToken`)。
  *
- * Windmill の relative import で 1 本にまとめず、6 本の段に同じ関数を写してある (この版の
+ * Windmill の relative import で 1 本にまとめず、名乗る段に同じ関数を写してある (この版の
  * Windmill で効くかを確かめていないため)。写しが 1 本だけ古くなると、その段だけが別の取り方で
  * 名乗る —— だから写しが同じであることを、ここで見る。
  */
 const SCRIPTS = [
+  "deposit_scripts",
   "fail_crawl",
   "index_level",
   "inspect_crawl",
@@ -27,7 +28,7 @@ const block = (name: string) => {
   return start === -1 || end === -1 ? undefined : text.slice(start, end);
 };
 
-describe("6 本の写し", () => {
+describe("段ごとの写し", () => {
   it("どの段も同じ ledgerToken を持つ", () => {
     const blocks = SCRIPTS.map(block);
     expect(blocks.every((b) => b !== undefined && b.includes("const ledgerToken"))).toBe(true);

@@ -12,6 +12,8 @@ plan_level           group by host, fetch robots.txt once per host under the cap
   ↓
 compile_scripts      type-check the capture scripts' TypeScript and turn it into JavaScript (ts-compile-service)
   ↓
+deposit_scripts      hand the JavaScript of the capture scripts to be withheld to capture-ledger, before any capture
+  ↓
 for-each             parallel across hosts (parallelism = min(host_parallelism, BrowserHive endpoints))
   crawl_host           sequential within a host: finish → wait → next
   ↓
@@ -243,7 +245,7 @@ Two consequences:
 
 ## Settings come from variables, not arguments
 
-`crawl_host`, `report_level`, `replay_bundle_level` and `index_level` do **not** take their connection
+`deposit_scripts`, `crawl_host`, `report_level`, `replay_bundle_level` and `index_level` do **not** take their connection
 settings as arguments. Windmill fills schema defaults **only for UI-triggered
 runs**, so a webhook run gets nothing — the BrowserHive target arrived
 `undefined` and the job died with "Channel target must be a string".
@@ -353,6 +355,32 @@ to `random/values.jsonl` in the BrowserHive WACZ and summarises them in `browser
 `datapackage.json` (`recorded: true`); otherwise `recorded` is `false` with `skipped: "not-requested"` and there is no
 `random/` entry ([BrowserHive WACZ Profile 1.26.0](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.26.0/#random)).
 BrowserHive refuses `recordRandom` without `captureFormats.wacz` (400), since the values go only into the WACZ.
+
+## Capture scripts whose code stays out of the archive
+
+When a capture script is asked to keep its code out of the archive, capture-ledger leaves it out of `scripts` and sends it in a
+separate input, `hidden_scripts`. BrowserHive (from v35.1.0) then writes only a digest (SHA-256) in that script's line, instead of
+the code.
+
+- **`compile_scripts`** puts the two inputs back into one list, in running order, by `position`, and compiles it. It does not send
+  the alias (`alias`, such as `hidden-1`) or the random value (`nonce`) to ts-compile-service; it attaches them again to the script in
+  the same place of the answer.
+- **`deposit_scripts`** hands the compiled JavaScript to capture-ledger, one script at a time, with
+  `POST /api/crawls/:id/hidden-scripts`. Showing later that "this is the code that ran" takes the very bytes that went into the
+  digest. **Unless capture-ledger confirms it, the step throws and no capture starts** — depositing afterwards could leave a WACZ with
+  a digest whose original exists nowhere. A second deposit of the same script does no harm, so the step is retried twice, 30 seconds
+  apart. A crawl with nothing to withhold calls nothing.
+- **`crawl_host`** replaces the name with the alias and sends the random value in `digest`. This is the only place that renames:
+  `report_level` reports the original name, and capture-ledger matches on it.
+
+The input is separate, rather than an extra field in `scripts`, **so that an older flow cannot quietly record the name and the
+code.** An older flow drops a field it does not know and sends the rest, but it does not use an input it does not know. The script
+does not run, capture-ledger refuses the level's report, and the crawl ends as `failed`. A BrowserHive older than v35.1.0 refuses
+`digest` with a 400. In neither combination does the code reach the archive.
+
+A script to be withheld cannot have settings (`options`). A capture script reads its settings under its own name, so under an alias
+it would find none and quietly run with its defaults. The random value does appear in the flow's input and in the run history: the
+code is withheld from those who receive the archive, not from those who can read Windmill.
 
 ## Per-crawl values — variables and secrets
 

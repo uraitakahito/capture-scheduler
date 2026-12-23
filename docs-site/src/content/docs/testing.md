@@ -60,11 +60,11 @@ the User-Agent needs resolving, BrowserHive's `GET /status` (`serving` in `test/
 User-Agent sent).
 
 One unit test reads `flow.yaml` itself (`crawl-level-flow.test.ts`): every argument of `plan_level`,
-`crawl_host`, `report_level` and `fail_crawl` (their `.script.yaml` schemas) must be carried by an
+`compile_scripts`, `crawl_host`, `report_level` and `fail_crawl` (their `.script.yaml` schemas) must be carried by an
 `input_transforms` entry of its step (`fail_crawl` is the failure_module). It also pins where values come
 from — `secret_archive`, `record_random`, `level_key`, `depth` and `robots_exemptions` from the flow's input, the
 host's `userAgent` and `robotsOverrides` from `plan_level`'s group, `overridden` from `plan_level`'s result —
-that `level_key` is required, and that the report step retries five times, 30 seconds apart. It sees the
+that the step that deposits the originals (`deposit_scripts`) sits after the compile and before the captures, that `level_key` is required, and that the report step retries five times, 30 seconds apart. It sees the
 shape only — whether Windmill delivers the value is still the e2e's question.
 `crawl-host-main.test.ts` calls `crawl_host`'s `main` itself, with `windmill-client` and `fetch` stubbed, to see
 that what the flow hands it (`secret_archive`) reaches the BrowserHive request.

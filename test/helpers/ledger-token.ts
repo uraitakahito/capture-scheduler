@@ -2,7 +2,7 @@ import { vi } from "vitest";
 
 /**
  * flow の段が capture-ledger に名乗るトークン。段は変数 `u/admin/ledger_client` から client の設定を読み、
- * client credentials でトークンを取ってから capture-ledger を叩く (`ledgerToken`。6 本が同じ物を持つ)。
+ * client credentials でトークンを取ってから capture-ledger を叩く (`ledgerToken`。名乗る段はどれも同じ物を持つ)。
  */
 export const LEDGER_CLIENT = {
   tokenUrl: "http://idp.test:4566/cognito-idp/oauth2/token",

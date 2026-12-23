@@ -76,6 +76,18 @@ schema:
           version:
             type: number
             description: ""
+          hidden:
+            type: object
+            description: ""
+            properties:
+              alias:
+                type: string
+                description: ""
+                originalType: string
+              nonce:
+                type: string
+                description: ""
+                originalType: string
           options:
             type: object
             description: ""

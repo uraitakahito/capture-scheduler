@@ -164,6 +164,11 @@ export interface CrawlScript {
   source: string;
   sha256: string;
   options: Record<string, unknown>;
+  /**
+   * 中身を archive に残さない本にだけ在る (CAPTURE-74)。別名と nonce を決めるのは capture-ledger で、
+   * `compile_scripts` が変換の後に付ける。
+   */
+  hidden?: { alias: string; nonce: string };
 }
 
 export interface PageResult {
@@ -461,15 +466,19 @@ const captureOnAny = async (
  *
  * **`version` は送らない。** あちらは `id` / `source` / `sha256` / `options` しか
  * 持たない —— 版は capture-ledger の言葉で、走る側には関係が無い。どの版が走ったかは
- * `crawls.scripts` とサーバのログが答える。
+ * `crawls.capture_scripts` とサーバのログが答える。
  *
  * `options` は空のときに送らない。model では任意の document で、`{}` を送ることと省くことは、
  * 受け側 (`__bh.opts[<id>]` が `undefined` になる) では同じ。
+ *
+ * **中身を隠す本は、ここで初めて別名になる。** `digest` を付けると、BrowserHive (v35.1.0 から) は archive に
+ * `source` でなく指紋を書く。それより前の BrowserHive は知らない欄を 400 で断るので、中身は残らない。
  */
 const toScript = (script: CrawlScript): Record<string, unknown> => ({
-  id: script.id,
+  id: script.hidden?.alias ?? script.id,
   source: script.source,
   sha256: script.sha256,
+  ...(script.hidden === undefined ? {} : { digest: { nonce: script.hidden.nonce } }),
   ...(Object.keys(script.options).length === 0 ? {} : { options: script.options }),
 });
 
