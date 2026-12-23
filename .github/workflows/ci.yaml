@@ -36,7 +36,8 @@ jobs:
       - name: Env check
         run: pnpm run check-env
 
-      # やめた言い方が、docs・注記・Windmill の説明に戻っていないか。見る語は scripts/check-terms.ts の RULES に並ぶ。
+      # やめた言い方が、repo の字（docs に限らず、コード・注記・試験・設定も）に戻っていないか。
+      # 見る語（RULES）と見ないファイルは scripts/check-terms.ts に並ぶ。
       # この注記には、探す字そのものを書かない（検査に掛かる）。
       - name: やめた言い方が戻っていないか
         run: pnpm run check:terms
