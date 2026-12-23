@@ -302,8 +302,6 @@ schema:
       type: object
       description: 取り込む形式。capture-ledger が決めて必ず送る（既定値には頼れない）
       properties:
-        png:
-          type: boolean
         webp:
           type: boolean
         html:
