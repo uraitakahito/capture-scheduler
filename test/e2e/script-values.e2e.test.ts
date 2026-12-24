@@ -28,7 +28,7 @@ import {
  * (`flow.yaml` の input_transforms) と、ページの中の受け皿 (`defineParams` が読む `__bh.vars` と `__bh.secrets`)
  * に届くかは、本物を通さないと言えない。判定は 3 か所で採る:
  *
- *   - **ページの中に届いたか** —— その場の TS が印を web-fixtures に送る。相手のリクエストログで見る
+ *   - **ページの中に届いたか** —— このクロール専用の script が印を web-fixtures に送る。相手のリクエストログで見る
  *   - **capture-ledger の行** —— `GET /api/crawls/:id` の `variables` (値) と `secrets` (名前と path と `archive`)
  *   - **BrowserHive WACZ** —— `datapackage.json` の `browserhive:capture.settings.variables` (値) と
  *     `browserhive:capture.settings.secrets` (名前だけ)。シークレットの値は **全 member のどこにも無い**。
@@ -44,7 +44,7 @@ import {
  * 前の回の WACZ や run の履歴に残っていても、この回の判定には混ざらない。
  */
 
-/** 印を送る、その場の TS。変数は `defineParams` で読む (capture-scripts v0.11.0 の `types/host.d.ts`)。 */
+/** 印を送る、このクロール専用の script。変数は `defineParams` で読む (capture-scripts v0.11.0 の `types/host.d.ts`)。 */
 const sendsVariable = (name: string): string =>
   `import { z } from "zod";\n\n(async () => {\n  const { ${name} } = defineParams(z.object({ ${name}: z.string().min(1) }));\n  void fetch("/plain-html?var=" + encodeURIComponent(${name}));\n})();\n`;
 
@@ -101,7 +101,7 @@ const echoedWith = (counts: Record<string, number>, nonce: string): boolean =>
     ([url, count]) => url.startsWith("/echo/text?") && url.includes(nonce) && count > 0,
   );
 
-/** 値を通信に載せるその場の TS を、シークレットの宣言を添えて 1 本始め、終わりまで待つ。 */
+/** 値を通信に載せる「このクロール専用の script」を、シークレットの宣言を添えて 1 本始め、終わりまで待つ。 */
 const startSending = async (params: Record<string, unknown>[]) =>
   api.finished(
     await api.start({

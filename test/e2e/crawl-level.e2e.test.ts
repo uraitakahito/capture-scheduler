@@ -165,7 +165,7 @@ const runScript = async (path: string, args: Record<string, unknown>): Promise<u
 };
 
 /**
- * 走った phase を、ページの中から印に残すその場の TS。`run` は試験ごとの token、`state` は走ったときの
+ * 走った phase を、ページの中から印に残す「このクロール専用の script」。`run` は試験ごとの token、`state` は走ったときの
  * `document.readyState` —— 遷移の前に走れば `loading`、読み込みの後なら `complete` になる。
  *
  * **同じ文字列を behavior でも preload でも送れる形にする**（await を使わない IIFE）。読み込みの後なら、
@@ -634,10 +634,10 @@ describe("クロールが flow を通って索引まで終わる", () => {
   });
 
   /**
-   * **その場の TS は、登録済みの capture scripts と同じ道でページの中まで届く。** capture-ledger は capture scripts として登録せずに行の写しを作り
+   * **このクロール専用の script は、登録済みの capture scripts と同じ道でページの中まで届く。** capture-ledger は capture scripts として登録せずに行の写しを作り
    * (`inline-<name>`・版 1)、flow は区別せずに変換して BrowserHive へ渡す。並びは頼んだとおり。
    */
-  it("その場の TS と登録済みの capture scripts を並べると、頼んだ順に写り、どちらもページの中で走る", async () => {
+  it("このクロール専用の script と登録済みの capture scripts を並べると、頼んだ順に写り、どちらもページの中で走る", async () => {
     await resetFixtures();
     const run = randomUUID().slice(0, 8);
     const got = await finished(
@@ -656,7 +656,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
       jsSha256: string | null;
       inline?: { name: string; phase: string; bytes: number };
     }[];
-    // 頼んだ並びのまま写る。その場の物にだけ、頼んだ要素が返る（大きさだけ —— source は運ばない）
+    // 頼んだ並びのまま写る。そのクロール専用の物にだけ、頼んだ要素が返る（大きさだけ —— source は運ばない）
     expect(scripts.map((script) => script.id)).toEqual(["inline-probe", "autofetch"]);
     expect(scripts[0]?.inline).toEqual({
       name: "probe",
@@ -683,7 +683,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
     expect(counts["/assets/hero.svg"], "取り込みが届いていない").toBeGreaterThan(0);
     expect(
       counts[mark(run, "complete")] ?? 0,
-      "その場の TS が、読み込みの後に走っていない",
+      "このクロール専用の script が、読み込みの後に走っていない",
     ).toBeGreaterThan(0);
     expect(
       counts["/assets/hero-2x.svg"] ?? 0,
@@ -731,10 +731,10 @@ describe("クロールが flow を通って索引まで終わる", () => {
   });
 
   /**
-   * **型の通らないその場の TS は、compile の段でクロールごと落ちる。** 登録した capture scripts の broken の試験と違い、
-   * CLI で登録して消す手間が無い —— その場の TS は行の写しにだけ在る。
+   * **型の通らない「このクロール専用の script」は、compile の段でクロールごと落ちる。** 登録した capture scripts の broken の試験と違い、
+   * CLI で登録して消す手間が無い —— このクロール専用の script は行の写しにだけ在る。
    */
-  it("型の通らないその場の TS は、compile の段でクロールごと落ちる", async () => {
+  it("型の通らない「このクロール専用の script」は、compile の段でクロールごと落ちる", async () => {
     const got = await finished(
       await startCrawl({
         seeds: [`${FIXTURES}/plain-html`],
@@ -754,7 +754,9 @@ describe("クロールが flow を通って索引まで終わる", () => {
     const reason = String(got["error"]);
     expect(reason, "落ちた段が compile ではない").toContain("compile 422");
     expect(reason, "型エラーの code が error に無い").toContain("TS2322");
-    expect(reason, "診断が、その場の TS を名指していない").toContain("inline-broken.ts");
+    expect(reason, "診断が、このクロール専用の script を名指していない").toContain(
+      "inline-broken.ts",
+    );
   });
 
   /**
@@ -785,7 +787,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
     );
     const reason = String(got["error"]);
     expect(reason, "件数が error に無い").toContain("型の誤り 300 件");
-    expect(reason, "最初の診断が、その場の TS の行を名指していない").toContain(
+    expect(reason, "最初の診断が、このクロール専用の script の行を名指していない").toContain(
       "inline-many.ts:2:9 TS2322",
     );
     expect(reason.length, "reason が capture-ledger の上限を超えた").toBeLessThanOrEqual(2000);

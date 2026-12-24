@@ -25,9 +25,11 @@
  *   試験とコメントの注記で 8 か所。browserhive・capture-ledger・capture-workbench も同じ日にそろえている）。「網」は
  *   読み手に通じにくい。基盤のネットワーク（私設ネットワーク・default ネットワーク）は「ネットワーク」と
  *   書く。「安全網」「網羅」は別の語で、見ない
- * - **クロールの頼みに書く物は「その場の TS」と書く。** 2026-11 に（Jira CAPTURE-83）、「その場の JS」から
- *   そろえた（docs と試験で 17 行）。`scripts` の `inline` は compile の段で strict の TypeScript として検査されるのに、
- *   JS と名乗っていた。JS になるのは変換の後なので、走った JS・JS の hash・束ねた JS はそのまま（capture-ledger と
+ * - **クロールの頼みに書く物は「このクロール専用の script」と書く。** 2026-12 に「その場の TS」から替えた
+ *   （capture-workbench の画面の字に合わせて）。登録済みの物と違ってそのクロールだけで走ることが、「その場」では
+ *   伝わらなかった。ふつうの副詞の「その場で」（その場で採る）は禁じない。
+ *   その前は「その場の JS」で、2026-11 に替えた（Jira CAPTURE-83。docs と試験で 17 行）。
+ *   `scripts` の `inline` は compile の段で strict の TypeScript として検査されるのに、JS と名乗っていた。JS になるのは変換の後なので、走った JS・JS の hash・束ねた JS はそのまま（capture-ledger と
  *   capture-workbench も見張っている）
  * - **スクリプトの `sites` は「対象サイト」と書く。** 2026-11 に「札」からそろえた。「札」は tag を 1 字で写した
  *   書き手の癖で、読み手に通じない（browserhive・capture-ledger・capture-workbench も見張っている）
@@ -63,7 +65,7 @@
  * - 「起こす」: クロールを始める意味の形（OKOSU。capture-ledger・capture-workbench と同じ並び）
  * - 「目録」: 全部
  * - 「網」: 「安全網」「網羅」の外に立つ「網」
- * - 「その場の JS」: 形の並び（OLD_INLINE。capture-ledger・capture-workbench と同じ並び）
+ * - 「その場の JS」「その場の TS」: 形の並び（OLD_INLINE。capture-ledger・capture-workbench と同じ並び）
  * - 「札」: 全部
  * - 「crawler」: 一式の意味の形の並び（OLD_SUITE。capture-ledger と同じ並び）。`crawler-storage`・`/w/crawler/`・
  *   `workspace crawler`・試験の入力値・ふつうの名詞は見ない
@@ -106,11 +108,12 @@ const OKOSU =
   /クロールを起こ|クロールは起こ|取り込みを起こ|取り込みの実行を起こ|起こしたクロール|起こせ(ます|ません|る|ない|れば|ば|て)|起こす(面|欄)|起こした(人|本人|行)|起こしました|起こしてよ|下敷きにして起こ|「起こす」|"起こす"/u;
 
 /**
- * その場で書く物の古い呼び名（2026-11 まで）。JS になるのは変換の後なので、走った JS・JS の hash は当てない。
+ * クロールの頼みに書く物の古い呼び名（JS は 2026-11 まで、「その場の TS」は 2026-12 まで）。JS になるのは変換の後なので、
+ * 走った JS・JS の hash は当てない。副詞の「その場で」も当てない。
  * 足すときは、それらと `jsSha256` に当たらないことを確かめる。
  */
 const OLD_INLINE =
-  /その場の JS|その場で書いた JS|JS の名前|JS の箱|書きかけの JS|この JS の id|その JS の id|\binline JS\b/u;
+  /その場の (?:JS|TS|物)|その場で書いた (?:JS|TS|物)|「その場」|JS の名前|JS の箱|書きかけの JS|この JS の id|その JS の id|\binline JS\b/u;
 
 /**
  * repo の一式の古い呼び名（2026-11 まで）。capture-ledger と同じ並び。
@@ -167,7 +170,7 @@ const RULES: { find: (line: string) => boolean; say: string }[] = [
   },
   {
     find: (line) => OLD_INLINE.test(line),
-    say: "その場で書く物の古い呼び名が残っています。書く物は TypeScript なので、「その場の TS」と書きます（走った JS・JS の hash はそのまま）。",
+    say: "クロールの頼みに書く物の古い呼び名が残っています。「このクロール専用の script」と書きます（走った JS・JS の hash はそのまま）。",
   },
   {
     find: (line) => line.includes("札"),
