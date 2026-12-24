@@ -18,8 +18,8 @@
  *      **両方向** で見る: assets/windmill-ui/ に在るのにどのページからも import され
  *      ない置き去りの PNG も落とす (撮ったが使われない写真は腐る)。shots-manifest.json は
  *      撮影条件の記録なので参照検査から除く。
- *   5. スクショの版 —— shots-manifest.json の windmillVersion が docker-compose.yml の
- *      windmill の pin と一致するか。**compose を上げたら撮り直せ** を機械で言う。
+ *   5. スクショの版 —— shots-manifest.json が絵ごとに持つ windmillVersion が、どれも docker-compose.yml の
+ *      windmill の pin と一致するか。**compose を上げたら撮り直せ** を機械で言う。1 枚だけ撮り直しても、残りの絵は赤いまま。
  *      UI が変わったのに写真が古い、を緑で出荷させない (pnpm run docs:shots が撮る)。
  *   6. doctor と smoke が指す節 —— ✗ に添える URL の anchor が、build 後の HTML の見出しの id に
  *      在るか (`scripts/doctor/sections.ts`)。見出しを書き換えると id が変わり、URL は黙って
@@ -42,6 +42,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { manifestProblems, type Manifest } from "./docs-shots/plan.js";
 import { SECTIONS } from "./doctor/sections.js";
 import { ledgerEnv, repoRoot, windmillUrl, windmillWorkspace } from "./env.js";
 
@@ -149,16 +150,13 @@ if (existsSync(SHOTS_DIR)) {
   if (!existsSync(manifestPath)) {
     problems.push("assets/windmill-ui/shots-manifest.json が無い (pnpm run docs:shots で撮ること)");
   } else {
-    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest;
     const compose = readFileSync(resolve(ROOT, "docker-compose.yml"), "utf8");
     const pin = /windmill-labs\/windmill:(\d+\.\d+\.\d+)/.exec(compose);
-    if (pin === null) {
+    if (pin?.[1] === undefined) {
       problems.push("docker-compose.yml に windmill の pin が見つからない");
-    } else if (manifest.windmillVersion !== pin[1]) {
-      problems.push(
-        `スクショが古い: shots-manifest.json は windmill ${String(manifest.windmillVersion)} だが ` +
-          `compose の pin は ${pin[1]} —— UI が変わっている。pnpm run docs:shots で撮り直すこと`,
-      );
+    } else {
+      problems.push(...manifestProblems(manifest, [...onDisk], pin[1]));
     }
   }
 }
