@@ -38,7 +38,7 @@ beforeAll(async () => {
   api = ledger(await mintToken());
 });
 
-/** その場の TS を 1 本、起点 1 つで走らせ、終わるまで待つ。 */
+/** このクロール専用の script を 1 本、起点 1 つで走らせ、終わるまで待つ。 */
 const crawlWith = async (
   seed: string,
   source: string,
@@ -199,6 +199,8 @@ const Mark = z.object({ mark: z.string() });
     const reason = String(got["error"]);
     expect(reason, "落ちた段が compile ではない").toContain("compile 422");
     expect(reason, "BH0003 が error に無い").toContain("BH0003");
-    expect(reason, "診断が、その場の TS を名指していない").toContain("inline-zod-probe.ts");
+    expect(reason, "診断が、このクロール専用の script を名指していない").toContain(
+      "inline-zod-probe.ts",
+    );
   });
 });

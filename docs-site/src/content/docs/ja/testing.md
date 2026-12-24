@@ -117,27 +117,27 @@ e2e のほうは web-fixtures が禁じられたページを受け取ったこ�
   既定に入らない（capture-scripts v0.5.0 から）。
 - **型の通らない capture script は、compile の段でクロールごと落ちる。** 診断の件数と最初の 5 件が、
   クロールの `error` に残る。
-  登録済みの capture scripts（capture-ledger の CLI で壊れた capture script を足して消す）と、その場の TS の両方で見る。
-- **その場の TS は、頼んだ順に走る。** `/plain-html?inline=<token>&state=<document.readyState>` を
+  登録済みの capture scripts（capture-ledger の CLI で壊れた capture script を足して消す）と、このクロール専用の script の両方で見る。
+- **このクロール専用の script は、頼んだ順に走る。** `/plain-html?inline=<token>&state=<document.readyState>` を
   取りに行き、ログに印を残す。遷移の前に走れば `loading`、読み込みの後なら `complete`。
-- **同じその場の TS を `preload` で頼み直すと、遷移の前に走る。** 2 本とも同じ source なので、
+- **同じ「このクロール専用の script」を `preload` で頼み直すと、遷移の前に走る。** 2 本とも同じ source なので、
   2 本目は ts-compile-service の cache に当たる。答えごと覚えていた cache は 1 本目の `behavior` を
   返し、印は `complete` になった。ts-compile-service v0.2.2 までがその形で、この試験はそれに対して赤い。
 - **型の誤りがいくつあっても、クロールは failed で締まり、次を塞がない。** 型の誤りを数百件出す
-  その場の TS で始める。`error` が件数を言い、capture-ledger の上限の 2,000 字に収まることと、続けて始めた
+  このクロール専用の script で始める。`error` が件数を言い、capture-ledger の上限の 2,000 字に収まることと、続けて始めた
   1 本が通ることを見る。v0.24.2 までは診断を全部載せたので capture-ledger が断り、クロールは running のまま残った。
-- **クロールごとの変数がページに届く。** `POST /api/crawls` の `variables` で渡した値を、その場の TS が `defineParams` で
+- **クロールごとの変数がページに届く。** `POST /api/crawls` の `variables` で渡した値を、このクロール専用の script が `defineParams` で
   読んで `/plain-html?var=<値>` を取りに行く。同じ値が capture-ledger の `GET /api/crawls/:id` の
   `variables` と、取り込みの WACZ の `datapackage.json` の `browserhive:capture.settings.variables` に在る。
   その WACZ は [BrowserHive WACZ Profile](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/ja/)
   に適合する WACZ（BrowserHive WACZ）。
 - **必須の変数を渡さなければ、始める前に断る。** `400 missing variables` で、`diagnostics` に `BH0001`。クロールの行は
   立たず、web-fixtures に要求は届かない。宣言の形に合わない値（`.min(1)` に空の字）は `400 invalid variables`。
-- **シークレットがページに届き、記録には残らない。** 試験が `f/waggle_secrets/e2e_probe` に無作為の値を置き、その場の
-  TS が `__bh.secrets.e2e_probe` の長さだけを `/plain-html?len=<長さ>` で送る。値そのものは WACZ の全 member・
+- **シークレットがページに届き、記録には残らない。** 試験が `f/waggle_secrets/e2e_probe` に無作為の値を置き、
+  このクロール専用の script が `__bh.secrets.e2e_probe` の長さだけを `/plain-html?len=<長さ>` で送る。値そのものは WACZ の全 member・
   capture-ledger の答え・Windmill の run の引数のどこにも無く、`settings.secrets` に名前だけ在る。対照は、同じ値を変数で
   渡した取り込み —— そちらでは同じ探し方で WACZ に見つかる。
-- **隠すシークレットは、通信に載せても BrowserHive WACZ に残らない**（BrowserHive v29.0.0）。その場の TS が値を
+- **隠すシークレットは、通信に載せても BrowserHive WACZ に残らない**（BrowserHive v29.0.0）。このクロール専用の script が値を
   `/echo/text?v=<値>` で送り、web-fixtures は値を HTML で返す。値は無作為で、`%`・HTML・JSON で綴りが変わる字と、
   乱数の 12 字（16 進）を持つ。証人は要求ログで、値がサイトに届いたことを乱数の字で確かめる。BrowserHive WACZ の
   全 member に、値の綴りも乱数の字も無く（16 進の字はどの符号化でも残るので、綴りの一覧が見落とした形も見つかる）、
@@ -150,7 +150,7 @@ e2e のほうは web-fixtures が禁じられたページを受け取ったこ�
   運び忘れると、この試験だけが赤くなる。
 - **宣言した required のシークレットが Windmill に無ければ、capture-ledger が 400 で名指し、クロールの行は立たない。**
 - **Capture scripts の Zod が、厳しい CSP のページで動く**（`zod.e2e.test.ts`）。起点は web-fixtures の `/csp/strict`
-  （`script-src 'self'` で eval を禁じ、違反を `/csp/report` へ報告させる）。その場の TS が `z.object` を同期で定義し、
+  （`script-src 'self'` で eval を禁じ、違反を `/csp/report` へ報告させる）。このクロール専用の script が `z.object` を同期で定義し、
   `await` の後で `parse` して `/plain-html?zod=<印>` を取りに行く。印が届き、`/csp/report` は 0 回。
   対照は同じページで `await` の後に `new Function` を呼ぶ 1 本で、`/csp/report` が届く。対照も `await` の後なのは、
   `page.evaluate` の同期の間は CDP が eval を許し、CSP に当たらないから。
@@ -168,7 +168,7 @@ e2e のほうは web-fixtures が禁じられたページを受け取ったこ�
   `false` で `skipped: "not-requested"`、`random/` は無い。
 
 - **中身をアーカイブに残さない capture scripts は、別名と指紋だけが残り、後から示せる**（`hidden-scripts.e2e.test.ts`。
-  BrowserHive v35.1.0 以上と capture-ledger v0.130.0 以上が要る）。1 本のクロールに、隠すその場の TS を読み込みの後と遷移の前に
+  BrowserHive v35.1.0 以上と capture-ledger v0.130.0 以上が要る）。1 本のクロールに、隠す「このクロール専用の script」を読み込みの後と遷移の前に
   1 つずつ、隠さない物を 1 つ載せる。どれもコードと名前に無作為の印を持つ。3 つとも走った事を、web-fixtures に届いた要求で先に見る。
   BrowserHive WACZ の全 member に、隠した 2 つの印と名前は無く、行は `profile`・`id`（`hidden-1` など）・`digest` だけを持つ。
   対照の 1 つは、同じ探し方で見つかる。続けて capture-ledger の `pnpm run capture-scripts disclose` で原本と乱数を出し、その 2 つから
