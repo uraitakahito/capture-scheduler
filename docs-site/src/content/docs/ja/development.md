@@ -88,18 +88,22 @@ script や flow を消したら、`wmill-lock.yaml` のその行も手で消す�
 
 [管理画面](/windmill-ui/) の PNG は `scripts/docs-shots.ts` の生成物。手で撮った絵は
 無い。UI が変わったら（＝ `docker-compose.yml` の Windmill の pin を上げたら）撮り直す。
-`check-doc-refs` が「compose の pin と `shots-manifest.json` の版が食い違っていたら落とす」
-ので、忘れても CI が止める。
+`shots-manifest.json` は、絵ごとに、撮った時の Windmill の版を持つ。1 枚でも compose の pin と
+食い違っていたら `check-doc-refs` が落とすので、忘れても CI が止める。
 
 ```sh
-# 1. スタックを上げ、run 履歴を作る（下の 2 種が要る。無いと script が止まる）
+# 1. スタックを上げ、run 履歴を作る（3 枚の絵が、下の run を開く）
 ./setup.sh && container-compose up -d -b   # + capture-ledger 側の API / IdP（identity provider）
-#    - crawl_level の成功が 1 本
-#    - report_level の失敗（何らかの失敗が 1 本）
+#    - crawl_level の成功が 1 本（05-run-flow.png と 06-run-step.png）
+#    - report_level の失敗が 1 本。どんな失敗でもよい（08-run-error-report.png）
 # 2. 撮る（Chromium は初回だけ手で取得。puppeteer は docs 撮影専用）
 ./node_modules/.bin/puppeteer browsers install chrome
-pnpm run docs:shots
+pnpm run docs:shots                      # 全部
+pnpm run docs:shots 09-flow-detail.png   # 名指した絵だけ
 ```
+
+要る run が無い絵は飛ばしてほかを撮り、飛ばした絵の名を言って 1 で終わる。名指して撮ると、ほかの絵と、
+`shots-manifest.json` のその行は変わらない。
 
 `puppeteer` を消すときは `package.json` の `//devDependencies` の註も消すこと。
 

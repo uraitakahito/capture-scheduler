@@ -1,29 +1,49 @@
 {
-  "windmillVersion": "1.806.0",
   "viewport": {
     "width": 1360,
     "height": 850,
     "deviceScaleFactor": 1
   },
-  "takenAt": "2026-11-11T14:41:11.061Z",
-  "retaken": {
-    "09-flow-detail.png": "2026-12-23T22:06:40Z"
-  },
-  "prerequisites": [
-    "スタックが起動していること",
-    "run 履歴に crawl_level の成功が 1 本あること",
-    "run 履歴に report_level の失敗が 1 本あること"
-  ],
-  "shots": [
-    "01-login.png",
-    "02-workspaces.png",
-    "03-home.png",
-    "04-runs-list.png",
-    "05-run-flow.png",
-    "06-run-step.png",
-    "08-run-error-report.png",
-    "09-flow-detail.png",
-    "10-script-form.png",
-    "12-variables.png"
-  ]
+  "shots": {
+    "01-login.png": {
+      "windmillVersion": "1.806.0",
+      "takenAt": "2026-11-11T14:41:11.061Z"
+    },
+    "02-workspaces.png": {
+      "windmillVersion": "1.806.0",
+      "takenAt": "2026-11-11T14:41:11.061Z"
+    },
+    "03-home.png": {
+      "windmillVersion": "1.806.0",
+      "takenAt": "2026-11-11T14:41:11.061Z"
+    },
+    "04-runs-list.png": {
+      "windmillVersion": "1.806.0",
+      "takenAt": "2026-11-11T14:41:11.061Z"
+    },
+    "05-run-flow.png": {
+      "windmillVersion": "1.806.0",
+      "takenAt": "2026-11-11T14:41:11.061Z"
+    },
+    "06-run-step.png": {
+      "windmillVersion": "1.806.0",
+      "takenAt": "2026-11-11T14:41:11.061Z"
+    },
+    "08-run-error-report.png": {
+      "windmillVersion": "1.806.0",
+      "takenAt": "2026-11-11T14:41:11.061Z"
+    },
+    "09-flow-detail.png": {
+      "windmillVersion": "1.806.0",
+      "takenAt": "2026-12-23T22:06:40Z"
+    },
+    "10-script-form.png": {
+      "windmillVersion": "1.806.0",
+      "takenAt": "2026-11-11T14:41:11.061Z"
+    },
+    "12-variables.png": {
+      "windmillVersion": "1.806.0",
+      "takenAt": "2026-11-11T14:41:11.061Z"
+    }
+  }
 }
