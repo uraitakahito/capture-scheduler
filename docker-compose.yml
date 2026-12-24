@@ -99,9 +99,11 @@ services:
   # 18080〜18082 も避けた。worker は今までどおり名前 (ts-compile.capture-scheduler:8080) で呼ぶ。
   #
   # /healthz の hostTypes が「受け皿の型 (capture-scripts の types/host.d.ts) をどの tag から
-  # 写したか」。capture-ledger が取り込んだ capture-scripts の tag と同じでなければ、向こうで通った TS がここで 422 になりうる。
+  # 写したか」。その host.d.ts が、capture-ledger が取り込んだ capture-scripts の物と違えば、向こうで通った TS がここで
+  # 422 になりうる。capture-ledger の capture-scripts を上げて host.d.ts が変わったら、ここの版も上げる
+  # (v0.6.6 が写した v0.14.4 の host.d.ts は、v0.14.2 と v0.14.3 の物と同じ)。
   ts-compile:
-    image: ghcr.io/uraitakahito/ts-compile-service:v0.6.1
+    image: ghcr.io/uraitakahito/ts-compile-service:v0.6.6
     environment:
       - PORT=8080
       - HOST=0.0.0.0
