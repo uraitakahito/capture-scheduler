@@ -555,8 +555,10 @@ export async function main(
   for (const { host, list, exemptions, userAgent } of hosts) {
     const first = list[0];
     if (first === undefined) continue;
-    // scheme は最初の URL から取る。同じホストで混在していれば、そちらは別の
-    // origin なので既に範囲の絞り込みで落ちている (capture-ledger 側の `inScope`)。
+    // scheme は最初の URL から取り、robots.txt はその scheme の 1 本だけを読む。http と https が同じホストに
+    // 混ざっても、範囲の絞り込みで落ちるのは範囲が `same-origin` の時だけ (capture-ledger 側の `inScope`)。
+    // ほかの範囲では残り、robots-parser は origin の違う URL を `isDisallowed` で `true` と答えるので、
+    // もう一方の scheme の URL は robots.txt の規則に依らず「robots」で見送りになる (直していない)。
     const scheme = new URL(first.url).protocol;
     // 読む字は撮る時に送られる字 (空と `{chrome}` は BrowserHive の既定の字で解く)。照らす名前もこの字から決める。
     const readAs = needsBrowserDefault(userAgent)
