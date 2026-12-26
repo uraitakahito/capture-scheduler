@@ -8,6 +8,7 @@ import {
   needsBrowserDefault,
   parallelismFor,
   parseEndpoints,
+  robotsLinesOf,
   robotsToken,
   type Candidate,
   type RobotsExemption,
@@ -98,7 +99,11 @@ const serving = (body: string | undefined, status: Record<string, StatusAnswer> 
     calls.push(url);
     agents.push((init?.headers as Record<string, string> | undefined)?.["user-agent"]);
     if (body === undefined) return Promise.resolve({ ok: false, status: 404 } as Response);
-    return Promise.resolve({ ok: true, text: () => Promise.resolve(body) } as Response);
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      text: () => Promise.resolve(body),
+    } as Response);
   });
   vi.stubGlobal("fetch", fake);
   return { calls, agents, statusCalls };
@@ -134,7 +139,9 @@ describe("robots を読むかどうか", () => {
 
     expect(calls).toEqual(["http://m:8080/robots.txt"]);
     expect(plan.groups).toHaveLength(0);
-    expect(plan.skipped).toEqual([{ url: "http://m:8080/links/hidden", reason: "robots" }]);
+    expect(plan.skipped).toEqual([
+      { url: "http://m:8080/links/hidden", reason: "robots", robotsLine: 2 },
+    ]);
   });
 
   it("respect_robots を渡さなくても読む", async () => {
@@ -189,14 +196,18 @@ describe("robots を照らす名前", () => {
   it("字に BrowserHive があれば、名指しの組で照らす", async () => {
     robotsServing(TWO_GROUPS);
     const plan = await main(CANDIDATES, 1000, true, null, "{chrome} BrowserHive");
-    expect(plan.skipped).toEqual([{ url: "http://m:8080/named-only", reason: "robots" }]);
+    expect(plan.skipped).toEqual([
+      { url: "http://m:8080/named-only", reason: "robots", robotsLine: 2 },
+    ]);
     expect(plan.groups[0]!.urls).toEqual(["http://m:8080/everyone"]);
   });
 
   it("空の字なら * の組で照らす", async () => {
     robotsServing(TWO_GROUPS);
     const plan = await main(CANDIDATES, 1000, true, null, "");
-    expect(plan.skipped).toEqual([{ url: "http://m:8080/everyone", reason: "robots" }]);
+    expect(plan.skipped).toEqual([
+      { url: "http://m:8080/everyone", reason: "robots", robotsLine: 6 },
+    ]);
     expect(plan.groups[0]!.urls).toEqual(["http://m:8080/named-only"]);
   });
 
@@ -226,7 +237,9 @@ describe("robots を照らす名前", () => {
       null,
       "{chrome} BrowserHive",
     );
-    expect(plan.skipped).toEqual([{ url: "http://m:8080/links/hidden", reason: "robots" }]);
+    expect(plan.skipped).toEqual([
+      { url: "http://m:8080/links/hidden", reason: "robots", robotsLine: 2 },
+    ]);
   });
 
   it("名前は語として探す", () => {
@@ -333,7 +346,9 @@ describe("ホストで束ねる", () => {
     );
 
     expect(plan.groups[0]!.urls).toEqual(["http://m:8080/links/leaf/1"]);
-    expect(plan.skipped).toEqual([{ url: "http://m:8080/links/hidden", reason: "robots" }]);
+    expect(plan.skipped).toEqual([
+      { url: "http://m:8080/links/hidden", reason: "robots", robotsLine: 2 },
+    ]);
   });
 });
 
@@ -344,7 +359,7 @@ describe("robots.txt の読み方（robots-parser 3.1）", () => {
     const raw = "http://m:8080/x[y";
     const encoded = "http://m:8080/x%5By";
     const got = await main([at(raw), at(encoded)], 0, true, null, "", 1, null);
-    expect(got.skipped).toEqual([{ url: raw, reason: "robots" }]);
+    expect(got.skipped).toEqual([{ url: raw, reason: "robots", robotsLine: 2 }]);
     expect(got.groups.flatMap((g) => g.urls)).toEqual([encoded]);
   });
 
@@ -352,7 +367,7 @@ describe("robots.txt の読み方（robots-parser 3.1）", () => {
     robotsServing("User-agent: BrowserHive\nCrawl-delay: 1\nUser-agent: Other\nDisallow: /a\n");
     const url = "http://m:8080/a";
     const got = await main([at(url)], 0, true, null, "BrowserHive/1.0", 1, null);
-    expect(got.skipped).toEqual([{ url, reason: "robots" }]);
+    expect(got.skipped).toEqual([{ url, reason: "robots", robotsLine: 4 }]);
   });
 });
 
@@ -413,7 +428,7 @@ describe("robots.txt の例外", () => {
     const got = await plan([STATUS_1], 1, [exemption]);
 
     expect(got.skipped).toEqual([]);
-    expect(got.overridden).toEqual([{ url: STATUS_1, exemptionId: "7" }]);
+    expect(got.overridden).toEqual([{ url: STATUS_1, exemptionId: "7", robotsLine: 2 }]);
     expect(got.groups).toHaveLength(1);
     expect(got.groups[0]!.urls).toEqual([STATUS_1]);
     // 申告は渡された物のまま (書き換えない)
@@ -424,8 +439,8 @@ describe("robots.txt の例外", () => {
     robotsServing(EXEMPT);
     const got = await plan([STATUS_1, LIKES], 1, [row()]);
 
-    expect(got.skipped).toEqual([{ url: LIKES, reason: "robots" }]);
-    expect(got.overridden).toEqual([{ url: STATUS_1, exemptionId: "7" }]);
+    expect(got.skipped).toEqual([{ url: LIKES, reason: "robots", robotsLine: 2 }]);
+    expect(got.overridden).toEqual([{ url: STATUS_1, exemptionId: "7", robotsLine: 2 }]);
     expect(got.groups[0]!.urls).toEqual([STATUS_1]);
   });
 
@@ -433,8 +448,8 @@ describe("robots.txt の例外", () => {
     robotsServing(EXEMPT);
     const got = await plan([HUB, `${HUB}/more`], 0, [row({ pathPattern: "/exempt/hub$" })]);
 
-    expect(got.overridden).toEqual([{ url: HUB, exemptionId: "7" }]);
-    expect(got.skipped).toEqual([{ url: `${HUB}/more`, reason: "robots" }]);
+    expect(got.overridden).toEqual([{ url: HUB, exemptionId: "7", robotsLine: 2 }]);
+    expect(got.skipped).toEqual([{ url: `${HUB}/more`, reason: "robots", robotsLine: 2 }]);
   });
 
   // robots-parser 3.1 で変わった読み方を押さえる（3.0.1 では逆の答え。CAPTURE-507）。
@@ -443,7 +458,7 @@ describe("robots.txt の例外", () => {
     robotsServing(EXEMPT);
     const url = "http://m:8080/exempt/%7Euser";
     const got = await plan([url], 1, [row({ pathPattern: "/exempt/~user" })]);
-    expect(got.overridden).toEqual([{ url, exemptionId: "7" }]);
+    expect(got.overridden).toEqual([{ url, exemptionId: "7", robotsLine: 2 }]);
   });
 
   it("型の生の [ は、同じ字の URL に当たり、%5B の URL には当たらない（予約された字の %XX は戻さない）", async () => {
@@ -451,15 +466,15 @@ describe("robots.txt の例外", () => {
     const raw = "http://m:8080/exempt/x[y";
     const encoded = "http://m:8080/exempt/x%5By";
     const got = await plan([raw, encoded], 1, [row({ pathPattern: "/exempt/x[y" })]);
-    expect(got.overridden).toEqual([{ url: raw, exemptionId: "7" }]);
-    expect(got.skipped).toEqual([{ url: encoded, reason: "robots" }]);
+    expect(got.overridden).toEqual([{ url: raw, exemptionId: "7", robotsLine: 2 }]);
+    expect(got.skipped).toEqual([{ url: encoded, reason: "robots", robotsLine: 2 }]);
   });
 
   it("https のホストでも型が当たる（型を読ませる base の origin を、候補と揃えている）", async () => {
     robotsServing(EXEMPT);
     const url = "https://secure.test/exempt/status/1";
     const got = await plan([url], 1, [row({ host: "secure.test" })]);
-    expect(got.overridden).toEqual([{ url, exemptionId: "7" }]);
+    expect(got.overridden).toEqual([{ url, exemptionId: "7", robotsLine: 2 }]);
   });
 
   it("範囲が seeds の行は深さ 0 でだけ効き、深さ 1 では効かない（名乗りも変えない）", async () => {
@@ -467,13 +482,13 @@ describe("robots.txt の例外", () => {
 
     robotsServing(EXEMPT);
     const seed = await plan([HUB], 0, [seeds]);
-    expect(seed.overridden).toEqual([{ url: HUB, exemptionId: "7" }]);
+    expect(seed.overridden).toEqual([{ url: HUB, exemptionId: "7", robotsLine: 2 }]);
     expect(seed.groups[0]!.userAgent).toBe(AGENT);
 
     robotsServing(EXEMPT);
     const linked = await plan([HUB, "http://m:8080/open"], 1, [seeds]);
     expect(linked.overridden).toEqual([]);
-    expect(linked.skipped).toEqual([{ url: HUB, reason: "robots" }]);
+    expect(linked.skipped).toEqual([{ url: HUB, reason: "robots", robotsLine: 2 }]);
     expect(linked.groups[0]!.userAgent).toBe("");
   });
 
@@ -481,7 +496,7 @@ describe("robots.txt の例外", () => {
     robotsServing(EXEMPT);
     const got = await plan([HUB], null, [row({ pathPattern: "/exempt/hub$", scope: "seeds" })]);
     expect(got.overridden).toEqual([]);
-    expect(got.skipped).toEqual([{ url: HUB, reason: "robots" }]);
+    expect(got.skipped).toEqual([{ url: HUB, reason: "robots", robotsLine: 2 }]);
   });
 
   it("範囲が links の行は、深さ 0 でも 1 でも効く", async () => {
@@ -489,7 +504,7 @@ describe("robots.txt の例外", () => {
       robotsServing(EXEMPT);
       const got = await plan([STATUS_1], depth, [row()]);
       expect(got.overridden, `深さ ${String(depth)}`).toEqual([
-        { url: STATUS_1, exemptionId: "7" },
+        { url: STATUS_1, exemptionId: "7", robotsLine: 2 },
       ]);
     }
   });
@@ -500,7 +515,9 @@ describe("robots.txt の例外", () => {
 
     expect(got.groups).toEqual([]);
     expect(got.overridden).toEqual([]);
-    expect(got.skipped).toEqual([{ url: STATUS_1, reason: "robots-exemption-limit" }]);
+    expect(got.skipped).toEqual([
+      { url: STATUS_1, reason: "robots-exemption-limit", robotsLine: 2 },
+    ]);
   });
 
   it("残りが 1 で候補が 2 つなら、1 つを通し、1 つを robots-exemption-limit で見送る", async () => {
@@ -508,8 +525,10 @@ describe("robots.txt の例外", () => {
     const exemption = row({ remaining: 1 });
     const got = await plan([STATUS_1, STATUS_2], 1, [exemption]);
 
-    expect(got.overridden).toEqual([{ url: STATUS_1, exemptionId: "7" }]);
-    expect(got.skipped).toEqual([{ url: STATUS_2, reason: "robots-exemption-limit" }]);
+    expect(got.overridden).toEqual([{ url: STATUS_1, exemptionId: "7", robotsLine: 2 }]);
+    expect(got.skipped).toEqual([
+      { url: STATUS_2, reason: "robots-exemption-limit", robotsLine: 2 },
+    ]);
     expect(Object.keys(got.groups[0]!.robotsOverrides ?? {})).toEqual([STATUS_1]);
     // 渡された行は書き換えない (残りはこの呼び出しの中でだけ数える)
     expect(exemption.remaining).toBe(1);
@@ -521,7 +540,7 @@ describe("robots.txt の例外", () => {
       row({ id: "3", pathPattern: "/exempt/" }),
       row({ id: "9", pathPattern: "/exempt/status/" }),
     ]);
-    expect(longer.overridden).toEqual([{ url: STATUS_1, exemptionId: "9" }]);
+    expect(longer.overridden).toEqual([{ url: STATUS_1, exemptionId: "9", robotsLine: 2 }]);
     expect(longer.groups[0]!.robotsOverrides![STATUS_1]!.exemptionId).toBe("9");
 
     // 番号は数として比べる ("10" は "9" より後)
@@ -530,7 +549,7 @@ describe("robots.txt の例外", () => {
       row({ id: "10", pathPattern: "/exempt/status/*" }),
       row({ id: "9", pathPattern: "/exempt/status/1" }),
     ]);
-    expect(younger.overridden).toEqual([{ url: STATUS_1, exemptionId: "9" }]);
+    expect(younger.overridden).toEqual([{ url: STATUS_1, exemptionId: "9", robotsLine: 2 }]);
   });
 
   it("型の長い行の残りが尽きていれば、当たる次の行で外す", async () => {
@@ -539,7 +558,7 @@ describe("robots.txt の例外", () => {
       row({ id: "9", pathPattern: "/exempt/status/", remaining: 0 }),
       row({ id: "3", pathPattern: "/exempt/" }),
     ]);
-    expect(got.overridden).toEqual([{ url: STATUS_1, exemptionId: "3" }]);
+    expect(got.overridden).toEqual([{ url: STATUS_1, exemptionId: "3", robotsLine: 2 }]);
   });
 
   it("robots.txt が断っていないページには何も付けない（行の型に当たっていても）", async () => {
@@ -638,13 +657,17 @@ describe("robots.txt の例外", () => {
 
     robotsServing(TWO_GROUPS);
     const withRow = await plan(urls, 1, [row({ pathPattern: "/nothing" })], 500);
-    expect(withRow.skipped).toEqual([{ url: "http://m:8080/named-only", reason: "robots" }]);
+    expect(withRow.skipped).toEqual([
+      { url: "http://m:8080/named-only", reason: "robots", robotsLine: 2 },
+    ]);
     expect(withRow.groups[0]!.urls).toEqual(["http://m:8080/everyone"]);
     expect(withRow.groups[0]!.delayMs).toBe(7000);
 
     robotsServing(TWO_GROUPS);
     const withoutRow = await plan(urls, 1, [], 500);
-    expect(withoutRow.skipped).toEqual([{ url: "http://m:8080/everyone", reason: "robots" }]);
+    expect(withoutRow.skipped).toEqual([
+      { url: "http://m:8080/everyone", reason: "robots", robotsLine: 6 },
+    ]);
     expect(withoutRow.groups[0]!.delayMs).toBe(500);
   });
 
@@ -652,7 +675,7 @@ describe("robots.txt の例外", () => {
     robotsServing(EXEMPT);
     const got = await plan([STATUS_1], 1, [row({ host: "other:8080" })]);
     expect(got.overridden).toEqual([]);
-    expect(got.skipped).toEqual([{ url: STATUS_1, reason: "robots" }]);
+    expect(got.skipped).toEqual([{ url: STATUS_1, reason: "robots", robotsLine: 2 }]);
   });
 
   it("robots_exemptions が null・undefined・空なら、出力は今までと同じ（overridden: [] と userAgent が足されるだけ）", async () => {
@@ -666,8 +689,20 @@ describe("robots.txt の例外", () => {
           userAgent: "Probe/1 BrowserHive",
         },
       ],
-      skipped: [{ url: STATUS_1, reason: "robots" }],
+      skipped: [{ url: STATUS_1, reason: "robots", robotsLine: 2 }],
       overridden: [],
+      robots: [
+        {
+          host: "m:8080",
+          origin: "http://m:8080",
+          outcome: "fetched",
+          httpStatus: 200,
+          fetchedAt: expect.any(String),
+          userAgent: "Probe/1 BrowserHive",
+          token: "BrowserHive",
+          lines: [{ line: 2, rule: "Disallow: /exempt/", groupLine: 1, agents: "User-agent: *" }],
+        },
+      ],
       parallelism: 2,
     };
     for (const rows of [null, undefined, []]) {
@@ -693,7 +728,7 @@ describe("robots.txt の例外", () => {
       const lines = log.mock.calls.flat().join("\n");
       log.mockRestore();
       expect(got.overridden).toEqual([]);
-      expect(got.skipped).toEqual([{ url: STATUS_1, reason: "robots" }]);
+      expect(got.skipped).toEqual([{ url: STATUS_1, reason: "robots", robotsLine: 2 }]);
       return lines;
     };
 
@@ -770,7 +805,7 @@ describe("robots.txt の例外", () => {
       const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
       const got = await plan([STATUS_1], 1, [{ ...row({ id: "8" }), remaining: -1 }, row()]);
       log.mockRestore();
-      expect(got.overridden).toEqual([{ url: STATUS_1, exemptionId: "7" }]);
+      expect(got.overridden).toEqual([{ url: STATUS_1, exemptionId: "7", robotsLine: 2 }]);
     });
 
     it("名乗りが 2 種類在るホストの行は、みな当てない。名乗りもクロールの字のまま", async () => {
@@ -789,7 +824,7 @@ describe("robots.txt の例外", () => {
       log.mockRestore();
 
       expect(got.overridden).toEqual([]);
-      expect(got.skipped).toEqual([{ url: STATUS_1, reason: "robots" }]);
+      expect(got.skipped).toEqual([{ url: STATUS_1, reason: "robots", robotsLine: 2 }]);
       expect(got.groups[0]!.userAgent).toBe("{chrome}");
       expect(lines).toContain("名乗りが 2 種類");
     });
@@ -800,7 +835,7 @@ describe("robots.txt の例外", () => {
         row(),
         row({ id: "8", pathPattern: "/exempt/hub$", scope: "seeds", userAgent: "BrowserHive/2.0" }),
       ]);
-      expect(got.overridden).toEqual([{ url: STATUS_1, exemptionId: "7" }]);
+      expect(got.overridden).toEqual([{ url: STATUS_1, exemptionId: "7", robotsLine: 2 }]);
       expect(got.groups[0]!.userAgent).toBe(AGENT);
     });
   });
@@ -1002,5 +1037,172 @@ describe("robots.txt を、撮る時と同じ名乗りで読む（CAPTURE-508）
       expect(() => parseEndpoints(raw)).toThrow();
       expect(() => crawlHost.parseEndpoints(raw)).toThrow();
     }
+  });
+});
+
+describe("robots.txt を読んだ結果と当たった行（CAPTURE-475）", () => {
+  /** robots.txt に、決めた答えを返す fetch (`/status` は呼ばれない字の名乗りで呼ぶ)。 */
+  const answering = (answer: () => Promise<Response>) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => answer()),
+    );
+  };
+
+  it("組の頭の User-agent の行を拾う（2 行並べた組・値の空の行・Crawl-delay を挟む・コメント・CRLF）", () => {
+    const text = [
+      "# 先頭のコメント", // 1
+      "User-agent: a", // 2
+      "User-agent: b  # 2 行目の名前", // 3
+      "Disallow: /ab", // 4
+      "", // 5
+      "User-agent:", // 6 値が空: 区切りだけを開き、組に入れない
+      "User-agent: c", // 7
+      "Crawl-delay: 1", // 8 区切りを変えない
+      "User-agent: d", // 9 同じ組に入る
+      "Allow: /cd/open", // 10
+      "Disallow: /cd", // 11
+      "Sitemap: https://m/s.xml", // 12
+      "Disallow: /cd2", // 13 Sitemap も区切りを変えない
+    ].join("\r\n");
+    const lines = robotsLinesOf(text);
+    expect([...lines.keys()]).toEqual([4, 10, 11, 13]);
+    expect(lines.get(4)).toEqual({
+      line: 4,
+      rule: "Disallow: /ab",
+      groupLine: 2,
+      agents: "User-agent: a\nUser-agent: b  # 2 行目の名前",
+    });
+    expect(lines.get(11)).toEqual({
+      line: 11,
+      rule: "Disallow: /cd",
+      groupLine: 7,
+      agents: "User-agent: c\nUser-agent: d",
+    });
+    expect(lines.get(13)?.groupLine).toBe(7);
+  });
+
+  it("行の字と組の字は 1,024 字で切る（capture-ledger の上限）", () => {
+    const long = `Disallow: /${"x".repeat(2000)}`;
+    const lines = robotsLinesOf(`User-agent: *\n${long}\n`);
+    expect(lines.get(2)?.rule).toBe(long.slice(0, 1024));
+  });
+
+  it("見送ったページに当たった行の番号を付け、その行の字と組をホストに 1 度だけ載せる。見送りの無いホストも残す", async () => {
+    robotsServing("User-agent: *\nCrawl-delay: 3\nDisallow: /links/hidden\nDisallow: /exempt/\n");
+    const plan = await main(
+      [
+        at("http://m:8080/links/hidden"),
+        at("http://m:8080/links/hidden?again=1"),
+        at("http://m:8080/links/leaf/1"),
+        at("http://o:8080/open"),
+      ],
+      1000,
+    );
+    expect(plan.skipped).toEqual([
+      { url: "http://m:8080/links/hidden", reason: "robots", robotsLine: 3 },
+      { url: "http://m:8080/links/hidden?again=1", reason: "robots", robotsLine: 3 },
+    ]);
+    expect(plan.robots).toEqual([
+      {
+        host: "m:8080",
+        origin: "http://m:8080",
+        outcome: "fetched",
+        httpStatus: 200,
+        fetchedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+        // 空の字は、BrowserHive の既定の名乗りで読む (撮る時と同じ字)
+        userAgent: BROWSER_UA,
+        token: "*",
+        lines: [
+          { line: 3, rule: "Disallow: /links/hidden", groupLine: 1, agents: "User-agent: *" },
+        ],
+      },
+      expect.objectContaining({ host: "o:8080", outcome: "fetched", lines: [] }),
+    ]);
+  });
+
+  it("全部を見送ったホストも、読んだ結果と行を残す", async () => {
+    robotsServing("User-agent: *\nDisallow: /\n");
+    const plan = await main([at("http://a:8080/1")], 1000);
+    expect(plan.groups).toEqual([]);
+    expect(plan.robots).toEqual([
+      expect.objectContaining({
+        host: "a:8080",
+        lines: [{ line: 2, rule: "Disallow: /", groupLine: 1, agents: "User-agent: *" }],
+      }),
+    ]);
+  });
+
+  it("4xx は missing、5xx は server-error、届かなければ unreachable。どれも全部撮り、行は無い", async () => {
+    const cases: [() => Promise<Response>, string, number | undefined][] = [
+      [() => Promise.resolve({ ok: false, status: 404 } as Response), "missing", 404],
+      [() => Promise.resolve({ ok: false, status: 403 } as Response), "missing", 403],
+      [() => Promise.resolve({ ok: false, status: 503 } as Response), "server-error", 503],
+      [() => Promise.reject(new Error("ECONNREFUSED")), "unreachable", undefined],
+    ];
+    for (const [answer, outcome, httpStatus] of cases) {
+      answering(answer);
+      // 名指しの字なら BrowserHive に名乗りを訊かない (偽の fetch は robots.txt にだけ答える)
+      const plan = await main([at("http://m:8080/links/hidden")], 1000, true, null, "Probe/1");
+      expect(plan.groups[0]?.urls, outcome).toEqual(["http://m:8080/links/hidden"]);
+      const read = plan.robots[0];
+      expect(read?.outcome, outcome).toBe(outcome);
+      expect(read?.httpStatus, outcome).toBe(httpStatus);
+      expect(read?.fetchedAt, outcome).toEqual(expect.any(String));
+      expect(read?.lines, outcome).toEqual([]);
+    }
+  });
+
+  it("respect_robots が偽なら not-read で、時刻も HTTP の状態も持たない", async () => {
+    const calls = robotsServing(HIDDEN);
+    const plan = await main([at("http://m:8080/links/hidden")], 1000, false);
+    expect(calls).toEqual([]);
+    expect(plan.robots).toEqual([
+      {
+        host: "m:8080",
+        origin: "http://m:8080",
+        outcome: "not-read",
+        userAgent: "",
+        token: "*",
+        lines: [],
+      },
+    ]);
+  });
+
+  it("robots.txt と scheme の違う URL（穴 2・直していない）は、行が無いまま断られ、番号 -1 を付ける", async () => {
+    robotsServing("User-agent: *\nDisallow: /private\n");
+    const plan = await main([at("https://m/open"), at("http://m/open")], 1000);
+    // robots.txt は最初の URL の scheme (https) の 1 本だけ。http の URL は規則に依らず断られる
+    expect(plan.skipped).toEqual([{ url: "http://m/open", reason: "robots", robotsLine: -1 }]);
+    expect(plan.robots[0]?.lines).toEqual([]);
+  });
+
+  it("例外の行で外したページにも、外した行の番号を付ける", async () => {
+    robotsServing("User-agent: *\nDisallow: /exempt/\n");
+    const plan = await main([at("http://m:8080/exempt/hub")], 1000, true, null, "", 0, [
+      {
+        id: "7",
+        host: "m:8080",
+        pathPattern: "/exempt/",
+        scope: "seeds",
+        userAgent: "BrowserHive/1.0 (+https://site.test/bot)",
+        remaining: 1,
+        declaration: {
+          exemptionId: "7",
+          reason: "公開の告知を残す",
+          pathPattern: "/exempt/",
+          scope: "seeds",
+          grantedBy: "admin@acme",
+          grantedAt: "2026-11-28T00:00:00Z",
+          expiresAt: "2026-12-28T00:00:00Z",
+        },
+      },
+    ]);
+    expect(plan.overridden).toEqual([
+      { url: "http://m:8080/exempt/hub", exemptionId: "7", robotsLine: 2 },
+    ]);
+    expect(plan.robots[0]?.lines).toEqual([
+      { line: 2, rule: "Disallow: /exempt/", groupLine: 1, agents: "User-agent: *" },
+    ]);
   });
 });

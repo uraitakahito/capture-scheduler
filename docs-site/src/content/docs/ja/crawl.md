@@ -278,6 +278,13 @@ BrowserHive へ渡し、`{chrome}` を browser の字から Headless を外し�
   繋がった 2 つの字が割れ、名乗りを指定しない段は「エンドポイントで名乗りが違う」で落ちる。全部を替えれば戻る。
 - 入力が届かない（`null`）時は、`plan_level` も投げる。
 - robots.txt が読めない時（404・5xx・時間切れ）は、今までどおり制限なしとして扱う。
+- **読んだ結果と、断った行を報告する**（CAPTURE-475。capture-ledger v0.136.0 から）。`plan_level` はホストごとに、robots.txt を
+  読んだ結果（`fetched`・4xx の `missing`・5xx の `server-error`・時間切れや接続の失敗の `unreachable`・`respect_robots` が偽の
+  `not-read`）と HTTP の状態・時刻・読んだ名乗りを返す。見送りの無いホストも返す —— 読めずに全部撮ったホストは、ほかの
+  どこにも出ない。見送ったページと例外で外したページは、断った行の番号 `robotsLine`（robots-parser の `getMatchingLineNumber`。
+  1 から数えた物理の行）を持ち、その行の字と組の頭の `User-agent` の行を、ホストに 1 度だけ載せる。`-1` は当たった行なしに
+  断られたページ（読んだ robots.txt と scheme の違う URL）。`report_level` が `robots` と `results[].robotsLine` で送り、
+  capture-ledger が `crawl_robots` に残す。古い capture-ledger は知らない欄を 400 で断るので、capture-ledger を先に出す。
 
 **名乗りはホストごとに `plan_level` が決める。** ホストの束が `userAgent` を持ち、flow はそれを `crawl_host` に渡す
 （クロールの `user_agent` を直には渡さない）。この段で [robots.txt の例外](#robotstxt-の例外)の行が効くホストでは、

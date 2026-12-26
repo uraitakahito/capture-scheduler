@@ -204,7 +204,7 @@ value:
             type: javascript
             expr: |-
               results.hosts.flat().concat(
-                results.plan.skipped.map((s) => ({ url: s.url, status: "skipped", skipReason: s.reason }))
+                results.plan.skipped.map((s) => ({ url: s.url, status: "skipped", skipReason: s.reason, robotsLine: s.robotsLine }))
               )
           # compile の段の出力そのもの。JS の sha256 と、何で・何に向けて変換したか。
           # report_level が身元と hash だけに削って capture-ledger へ運ぶ
@@ -215,6 +215,10 @@ value:
           overridden:
             type: javascript
             expr: results.plan.overridden
+          # ホストごとに robots.txt を読んだ結果と当たった行 (CAPTURE-475)。運ぶのは report_level
+          robots:
+            type: javascript
+            expr: results.plan.robots
       # **報告は再試行してよい** (CAPTURE-180)。capture-ledger は同じ段の鍵の 2 回目に最初の答えを返し、数も次の段も
       # 重ねない。応答が切れた・capture-ledger が起こし直していた、で段ごと落とすと、撮った段がまるごと failed で締まる。
       # 30 秒の間隔で 5 回 (計 2 分半) —— 報告中の期限 (2 分) より長くして、途中で capture-ledger が落ちた報告を

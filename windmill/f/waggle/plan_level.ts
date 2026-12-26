@@ -40,6 +40,13 @@
  *   - 行の在るホストは、行の名乗りで撮る (断っていないページも)。robots.txt を照らす名前も、その名乗りから決める
  *   - 外したページの在るホストの間隔は 2000ms より詰めない
  *   - 行の形はここでも検査する。通らない行は当てない (今までどおり robots.txt に従う側に倒れる)
+ *
+ * ## 何を読み、どの行に当たったかを残す (CAPTURE-475)
+ *
+ * robots.txt を読んだ結果 (取れた・無かった (4xx)・読めなかった (5xx)・届かなかった・読まなかった) を、ホストごとに
+ * `robots` で返す。見送りの無いホストも返す —— 読めずに全部撮ったホストは、ほかのどこにも出ない。見送ったページと
+ * 外したページには、当たった行の番号 (`robotsLine`) を付け、その行の字と組の `User-agent` の行をホストごとに 1 度だけ
+ * `robots[].lines` に載せる。`report_level` が capture-ledger へ運ぶ (`crawl_robots`)。
  */
 import robotsParser from "robots-parser";
 import * as wmill from "windmill-client";
@@ -123,12 +130,48 @@ export interface HostGroup {
 export interface Skipped {
   url: string;
   reason: string;
+  /** robots.txt の当たった行の番号 (`robotsLineOf`)。-1 は断られたが当たった行が無い。行の字を拾えなければ付けない。 */
+  robotsLine?: number;
 }
 
 /** robots.txt を例外で外して通したページと、その行の番号。 */
 export interface Overridden {
   url: string;
   exemptionId: string;
+  /** robots.txt の当たった行の番号 (`Skipped` と同じ)。 */
+  robotsLine?: number;
+}
+
+/** robots.txt を読んだ結果。4xx は「無かった」(RFC 9309 では制限なし)、5xx は「読めなかった」(同じく全部禁止)。 */
+export type RobotsOutcome = "fetched" | "missing" | "server-error" | "unreachable" | "not-read";
+
+/** 当たった行 1 つの字と組 (capture-ledger の `crawl_robots_lines`)。 */
+export interface RobotsLine {
+  line: number;
+  rule: string;
+  /** 組の頭の `User-agent` の行の番号。 */
+  groupLine: number;
+  /** 組の `User-agent` の行の字。2 行以上は改行で継ぐ。 */
+  agents: string;
+}
+
+/** ホスト 1 つで robots.txt を読んだ結果 (capture-ledger の段の報告の `robots[]`・`crawl_robots`)。 */
+export interface RobotsRead {
+  /** `Candidate.host` と同じ形 (port 付き)。 */
+  host: string;
+  /** 読んだ robots.txt の scheme と host。 */
+  origin: string;
+  outcome: RobotsOutcome;
+  /** fetched・missing・server-error の時だけ。 */
+  httpStatus?: number;
+  /** 取りに行った時刻。読まなかった時は無い。 */
+  fetchedAt?: string;
+  /** 読んだ名乗り (撮る時と同じ字)。 */
+  userAgent: string;
+  /** 照らした名。 */
+  token: string;
+  /** 見送ったページと外したページに当たった行。 */
+  lines: RobotsLine[];
 }
 
 export interface Plan {
@@ -137,6 +180,8 @@ export interface Plan {
   skipped: Skipped[];
   /** robots.txt を例外で外して通したページ。`report_level` が結果に行の番号を付けて報告する。無ければ空。 */
   overridden: Overridden[];
+  /** ホストごとに robots.txt を読んだ結果と、当たった行。`report_level` が capture-ledger に運ぶ。 */
+  robots: RobotsRead[];
   /** for-loop に渡す同時数。`host_parallelism` を BrowserHive のエンドポイントの数で頭打ちにしたもの。 */
   parallelism: number;
 }
@@ -305,18 +350,86 @@ export const decideBrowserDefault = (answers: EndpointIdentity[]): string => {
  * robots.txt が無いことは、取ってはいけないという意味ではない。
  * ただし取得そのものは 1 ホスト 1 回だけにする。
  */
-const fetchRobots = async (host: string, scheme: string, userAgent: string) => {
+const fetchRobots = async (
+  host: string,
+  scheme: string,
+  userAgent: string,
+): Promise<{
+  robots: ReturnType<typeof robotsParser> | undefined;
+  text: string | undefined;
+  outcome: Exclude<RobotsOutcome, "not-read">;
+  httpStatus?: number;
+  fetchedAt: string;
+}> => {
   const url = `${scheme}//${host}/robots.txt`;
+  const fetchedAt = new Date().toISOString();
   try {
     const res = await fetch(url, {
       headers: { "user-agent": userAgent },
       signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) return undefined;
-    return robotsParser(url, await res.text());
+    // 4xx は「無かった」、5xx は「読めなかった」と分けて残す (RFC 9309 §2.3.1.3・§2.3.1.4)。扱いはどちらも制限なし (今までどおり)
+    if (!res.ok) {
+      const outcome = res.status >= 500 ? "server-error" : "missing";
+      return { robots: undefined, text: undefined, outcome, httpStatus: res.status, fetchedAt };
+    }
+    const text = await res.text();
+    return {
+      robots: robotsParser(url, text),
+      text,
+      outcome: "fetched",
+      httpStatus: res.status,
+      fetchedAt,
+    };
   } catch {
-    return undefined;
+    return { robots: undefined, text: undefined, outcome: "unreachable", fetchedAt };
   }
+};
+
+/** 行の字と組の字の上限 (capture-ledger の `crawl_robots_lines` と同じ)。 */
+const LINE_TEXT_MAX = 1024;
+const clip = (text: string): string =>
+  text.length > LINE_TEXT_MAX ? text.slice(0, LINE_TEXT_MAX) : text;
+
+/**
+ * robots.txt の規則の行 (Allow・Disallow) ごとに、その行の字と組の `User-agent` の行を控える。robots-parser は当たった行の
+ * 番号は返すが、どの組の行かは返さないので、**robots-parser 3.1.2 の `parseRobots` と同じ区切りで読む**: 行は
+ * `/\r\n|\r|\n/` で分け、2,097,152 字までを読み、`#` から後と前後の空白を落とす。`User-agent` の行が続く間は 1 つの組で、
+ * Allow か Disallow の行が組を閉じる (ほかの行は区切りを変えない)。値の空の `User-agent:` の行は、組に入れずに区切りだけを開く。
+ * 番号は 1 から数えた物理の行 (コメントと空の行も数える)。字は元の行の前後の空白を落とした物。
+ */
+export const robotsLinesOf = (text: string): Map<number, RobotsLine> => {
+  const raw = text.substring(0, 2097152).split(/\r\n|\r|\n/);
+  const out = new Map<number, RobotsLine>();
+  let agents: { line: number; text: string }[] = [];
+  let terminated = true;
+  for (let i = 0; i < raw.length; i++) {
+    const physical = raw[i] ?? "";
+    const hash = physical.indexOf("#");
+    const content = hash > -1 ? physical.slice(0, hash) : physical;
+    const colon = content.indexOf(":");
+    if (colon < 0) continue;
+    const key = content.slice(0, colon).trim().toLowerCase();
+    if (key === "") continue;
+    const value = content.slice(colon + 1).trim();
+    if (key === "user-agent") {
+      if (terminated) agents = [];
+      if (value !== "") agents.push({ line: i + 1, text: physical.trim() });
+      terminated = false;
+    } else if (key === "allow" || key === "disallow") {
+      const head = agents[0];
+      if (head !== undefined) {
+        out.set(i + 1, {
+          line: i + 1,
+          rule: clip(physical.trim()),
+          groupLine: head.line,
+          agents: clip(agents.map((agent) => agent.text).join("\n")),
+        });
+      }
+      terminated = true;
+    }
+  }
+  return out;
 };
 
 // ── robots.txt の例外の行の形 ──
@@ -525,6 +638,7 @@ export async function main(
   const groups: HostGroup[] = [];
   const skipped: Skipped[] = [];
   const overridden: Overridden[] = [];
+  const robotsReads: RobotsRead[] = [];
   const rawEndpoints = await wmill.getVariable("u/admin/browserhive_endpoints");
 
   // **名乗りはホストごとに、robots.txt を読む前に決める。** この段で効く行が在れば、そのホストのページはみな (robots.txt が
@@ -567,8 +681,26 @@ export async function main(
         ? userAgent
         : capturedUserAgent(userAgent, browserDefault)
       : userAgent;
-    const robots = respectRobots ? await fetchRobots(host, scheme, readAs) : undefined;
+    const read = respectRobots ? await fetchRobots(host, scheme, readAs) : undefined;
+    const robots = read?.robots;
     const token = robotsToken(readAs);
+    // 当たった行 (CAPTURE-475)。見送ったページと外したページの番号を引き、その行の字と組をホストごとに 1 度だけ控える
+    const linesOfText =
+      read?.text === undefined ? new Map<number, RobotsLine>() : robotsLinesOf(read.text);
+    const hitLines = new Map<number, RobotsLine>();
+    const robotsLineOf = (url: string): number | undefined => {
+      const line = robots?.getMatchingLineNumber(url, token);
+      if (line === -1) return -1;
+      const at = typeof line === "number" ? linesOfText.get(line) : undefined;
+      // 字を拾えない行 (起きないはず) は番号を付けない —— 付けると、capture-ledger が行の無い番号として段の報告ごと断る
+      if (at === undefined) return undefined;
+      hitLines.set(at.line, at);
+      return at.line;
+    };
+    const lineOf = (url: string): { robotsLine?: number } => {
+      const robotsLine = robotsLineOf(url);
+      return robotsLine === undefined ? {} : { robotsLine };
+    };
     // 型は、robots-parser に 1 行の規則として読ませる (型の読み方が robots.txt と揃う)。base は robots.txt と同じ
     // origin にする —— origin の違う URL を、robots-parser は判じない。
     const patterns = exemptions.map((exemption) => ({
@@ -591,20 +723,32 @@ export async function main(
         .filter(({ rule }) => rule.isDisallowed(c.url, "*") === true)
         .map(({ exemption }) => exemption);
       if (matching.length === 0) {
-        skipped.push({ url: c.url, reason: "robots" });
+        skipped.push({ url: c.url, reason: "robots", ...lineOf(c.url) });
         continue;
       }
       // 型に当たる行のうち、残りの在る最初の行で外す。どの行も残りが尽きていれば見送る
       const exemption = matching.find(({ left }) => left > 0);
       if (exemption === undefined) {
-        skipped.push({ url: c.url, reason: "robots-exemption-limit" });
+        skipped.push({ url: c.url, reason: "robots-exemption-limit", ...lineOf(c.url) });
         continue;
       }
       exemption.left -= 1;
-      overridden.push({ url: c.url, exemptionId: exemption.row.id });
+      overridden.push({ url: c.url, exemptionId: exemption.row.id, ...lineOf(c.url) });
       robotsOverrides[c.url] = exemption.row.declaration;
       allowed.push(c.url);
     }
+
+    // 読んだ結果は、撮るページの無いホストも残す (全部を見送ったホストも、読めずに全部撮ったホストも)
+    robotsReads.push({
+      host,
+      origin: `${scheme}//${host}`,
+      outcome: read?.outcome ?? "not-read",
+      ...(read?.httpStatus === undefined ? {} : { httpStatus: read.httpStatus }),
+      ...(read === undefined ? {} : { fetchedAt: read.fetchedAt }),
+      userAgent: readAs,
+      token,
+      lines: [...hitLines.values()].sort((a, b) => a.line - b.line),
+    });
 
     if (allowed.length === 0) continue;
     const overrode = Object.keys(robotsOverrides).length > 0;
@@ -654,5 +798,5 @@ export async function main(
       `、同時 ${String(parallelism)} ホスト / エンドポイント ${String(endpoints)})`,
   );
 
-  return { groups, skipped, overridden, parallelism };
+  return { groups, skipped, overridden, robots: robotsReads, parallelism };
 }

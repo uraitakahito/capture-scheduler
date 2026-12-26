@@ -330,6 +330,16 @@ text containing `BrowserHive` is matched under that name (its group first, then 
   "エンドポイントで名乗りが違う". Replacing them all brings it back.
 - When the input does not arrive (`null`), `plan_level` throws too.
 - A robots.txt that cannot be read (404, 5xx, timeout) still counts as no restriction.
+- **What reading got, and the line that disallowed, are reported** (CAPTURE-475, capture-ledger v0.136.0 or later).
+  `plan_level` returns, per host, how reading robots.txt went (`fetched`; `missing` for a 4xx; `server-error` for a
+  5xx; `unreachable` for a timeout or failed connection; `not-read` when `respect_robots` is false), with the HTTP
+  status, the time and the User-Agent read under — hosts with nothing skipped included, since a host captured because
+  its robots.txt could not be read shows nowhere else. A skipped or exempted page carries `robotsLine`, the number of
+  the line that disallowed it (robots-parser's `getMatchingLineNumber`: the physical line counted from 1), and the
+  host carries that line's text and the `User-agent` lines heading its group once. `-1` is a page disallowed without a
+  matching line (a URL whose scheme differs from the robots.txt read). `report_level` sends them as `robots` and
+  `results[].robotsLine`; capture-ledger keeps them in `crawl_robots`. An older capture-ledger refuses the fields with a
+  400, so deploy capture-ledger first.
 
 **The User-Agent is decided per host, by `plan_level`.** Each host group carries a `userAgent`, and the
 flow hands that to `crawl_host` (not the crawl's `user_agent` directly). On a host where a

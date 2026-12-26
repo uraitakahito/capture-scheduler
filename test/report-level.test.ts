@@ -161,6 +161,86 @@ describe("robots.txt を例外で外したページ", () => {
   });
 });
 
+/**
+ * robots.txt を読んだ結果と当たった行 (CAPTURE-475)。`plan_level` がホストごとに返した物を、そのまま `robots` に載せる。
+ * 空なら載せない (robots.txt を知らない capture-ledger は知らない欄を 400 で断る)。外したページには、外した行の番号も付ける。
+ */
+describe("robots.txt を読んだ結果と当たった行", () => {
+  const READ = {
+    host: "m",
+    origin: "http://m",
+    outcome: "fetched" as const,
+    httpStatus: 200,
+    fetchedAt: "2026-12-26T10:00:00.000Z",
+    userAgent: "Probe/1",
+    token: "*",
+    lines: [{ line: 2, rule: "Disallow: /exempt/", groupLine: 1, agents: "User-agent: *" }],
+  };
+  const SKIPPED = {
+    url: "http://m/exempt/likes",
+    status: "skipped" as const,
+    skipReason: "robots",
+    robotsLine: 2,
+  };
+
+  const bodyOf = async (overridden: unknown, robots: unknown) => {
+    const seen = responding(200, { next: [], stopReason: null });
+    await main(
+      "c-1",
+      1,
+      LEVEL_KEY,
+      [...CAPTURED, SKIPPED],
+      COMPILED,
+      overridden as never,
+      robots as never,
+    );
+    return JSON.parse(String(seen[0]!.init.body)) as Record<string, unknown>;
+  };
+
+  it("読んだ結果をそのまま robots に載せ、見送ったページの番号は flow が付けたまま運ぶ", async () => {
+    const body = await bodyOf(null, [READ]);
+    expect(body["robots"]).toEqual([READ]);
+    expect((body["results"] as unknown[])[1]).toEqual(SKIPPED);
+  });
+
+  it("読んだ結果が空・null・undefined なら、robots を載せない", async () => {
+    for (const robots of [[], null, undefined]) {
+      const body = await bodyOf(null, robots);
+      expect(Object.keys(body), String(robots)).toEqual(["depth", "results", "compiled"]);
+    }
+  });
+
+  it("外したページには、外した行の番号も付ける（番号の無い行は付けない）", async () => {
+    const seen = responding(200, { next: [], stopReason: null });
+    await main(
+      "c-1",
+      1,
+      LEVEL_KEY,
+      [
+        { url: "http://m/exempt/status/1", status: "captured", taskId: "t2" },
+        { url: "http://m/exempt/status/2", status: "captured", taskId: "t3" },
+      ],
+      COMPILED,
+      [
+        { url: "http://m/exempt/status/1", exemptionId: "7", robotsLine: 2 },
+        { url: "http://m/exempt/status/2", exemptionId: "7" },
+      ],
+      [READ],
+    );
+    const body = JSON.parse(String(seen[0]!.init.body)) as { results: Record<string, unknown>[] };
+    expect(body.results).toEqual([
+      {
+        url: "http://m/exempt/status/1",
+        status: "captured",
+        taskId: "t2",
+        robotsExemptionId: "7",
+        robotsLine: 2,
+      },
+      { url: "http://m/exempt/status/2", status: "captured", taskId: "t3", robotsExemptionId: "7" },
+    ]);
+  });
+});
+
 describe("run のログ", () => {
   it("終わった理由を書き、打ち切りとは言わない", async () => {
     // `completed` は全部辿った印。「completed で打ち切り」と書くと、ログが逆のことを言う。
