@@ -99,6 +99,10 @@ export interface RobotsRead {
   userAgent: string;
   token: string;
   lines: { line: number; rule: string; groupLine: number; agents: string }[];
+  /** 撮った時の本文の sha256 (段 2)。plan_level が capture-ledger に先に置いた本文を指す。 */
+  bodySha256?: string;
+  bodyBytes?: number;
+  truncated?: boolean;
 }
 
 export interface NextPage {

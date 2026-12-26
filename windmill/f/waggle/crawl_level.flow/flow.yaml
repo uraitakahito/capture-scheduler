@@ -54,6 +54,16 @@ value:
           robots_exemptions:
             type: javascript
             expr: flow_input.robots_exemptions
+          # 撮った時の robots.txt の本文を capture-ledger に置く先 (CAPTURE-475 の段 2)
+          crawl_id:
+            type: javascript
+            expr: flow_input.crawl_id
+      # robots.txt を読み直し、本文を置き直すだけで、まだ何も撮っていない (同じ本文の 2 度目は capture-ledger が何もしない)。
+      # capture-ledger の起こし直しを待てるだけ試す (deposit と同じ)
+      retry:
+        constant:
+          attempts: 2
+          seconds: 30
     # **TS の capture scripts を JS にする。** capture-ledger が持つのは書いたままの TS (sha256 は TS のバイト列)。
     # BrowserHive が評価するのは JS (sha256 は JS のバイト列)。その継ぎ目がこの段で、
     # 変換するのは ts-compile-service —— 型が通らなければ 422 でこの段が落ち、failure_module が

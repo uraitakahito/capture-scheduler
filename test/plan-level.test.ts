@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { answeringToken, LEDGER_CLIENT_VAR, TOKEN } from "./helpers/ledger-token.js";
 import {
   capturedUserAgent,
   decideBrowserDefault,
@@ -8,8 +9,11 @@ import {
   needsBrowserDefault,
   parallelismFor,
   parseEndpoints,
+  cutRobotsTxt,
+  ROBOTS_TXT_MAX_BYTES,
   robotsLinesOf,
   robotsToken,
+  robotsTxtSha256,
   type Candidate,
   type RobotsExemption,
 } from "../windmill/f/waggle/plan_level.js";
@@ -29,6 +33,9 @@ import {
 const VARS: Record<string, string> = {
   "u/admin/browserhive_endpoints": JSON.stringify(["http://bh-1:50051", "http://bh-2:50051"]),
   "u/admin/browserhive_tls_ca": "",
+  // 撮った時の robots.txt の本文を置く先 (段 2)。crawl_id を渡す試験だけが読む
+  "u/admin/waggle_api_url": "http://capture-ledger:7070",
+  "u/admin/ledger_client": LEDGER_CLIENT_VAR,
 };
 
 /** エンドポイントが答える既定の名乗り (browser の字そのまま)。 */
@@ -103,6 +110,8 @@ const serving = (body: string | undefined, status: Record<string, StatusAnswer> 
       ok: true,
       status: 200,
       text: () => Promise.resolve(body),
+      // plan_level はバイトで受けて読む (段 2。500 KiB の内で切るため)
+      arrayBuffer: () => Promise.resolve(new TextEncoder().encode(body).buffer),
     } as Response);
   });
   vi.stubGlobal("fetch", fake);
@@ -701,6 +710,9 @@ describe("robots.txt の例外", () => {
           userAgent: "Probe/1 BrowserHive",
           token: "BrowserHive",
           lines: [{ line: 2, rule: "Disallow: /exempt/", groupLine: 1, agents: "User-agent: *" }],
+          // 段 2: 取った本文の大きさと、切ったか。crawl_id を渡さない (古い flow) ので本文は置かず、sha256 は無い
+          bodyBytes: 33,
+          truncated: false,
         },
       ],
       parallelism: 2,
@@ -1116,6 +1128,8 @@ describe("robots.txt を読んだ結果と当たった行（CAPTURE-475）", () 
         lines: [
           { line: 3, rule: "Disallow: /links/hidden", groupLine: 1, agents: "User-agent: *" },
         ],
+        bodyBytes: 72,
+        truncated: false,
       },
       expect.objectContaining({ host: "o:8080", outcome: "fetched", lines: [] }),
     ]);
@@ -1222,5 +1236,148 @@ describe("NUL を含む robots.txt（capture-ledger の text は 0x00 を持て�
       { line: 2, rule: "Disallow: /links/hidden", groupLine: 1, agents: "User-agent: *\uFFFD" },
     ]);
     expect(JSON.stringify(hit)).not.toContain("\\u0000");
+  });
+});
+
+describe("撮った時の robots.txt の本文（CAPTURE-475 の段 2）", () => {
+  const CRAWL = "d272d256-e528-4581-bb4e-8d9477d78196";
+  const BODY = "User-agent: *\nDisallow: /links/hidden\n";
+
+  it("500 KiB の内なら切らない。超えれば、その内の最後の改行の後で切る", () => {
+    expect(cutRobotsTxt(BODY)).toEqual({ body: BODY, truncated: false });
+    const line = `Disallow: /${"x".repeat(88)}\n`; // 100 バイト
+    const big = line.repeat(6000); // 600,000 バイト
+    const cut = cutRobotsTxt(big);
+    expect(cut.truncated).toBe(true);
+    expect(cut.body).toBe(line.repeat(5120)); // 512,000 バイトちょうど (改行で終わる)
+    expect(Buffer.byteLength(cut.body)).toBe(ROBOTS_TXT_MAX_BYTES);
+  });
+
+  it("改行が無ければ上限で切り、UTF-8 の字の途中にしない", () => {
+    const text = "あ".repeat(200_000); // 3 バイト × 200,000
+    const cut = cutRobotsTxt(text);
+    expect(cut.truncated).toBe(true);
+    expect(Buffer.byteLength(cut.body)).toBe(511_998); // 3 の倍数で上限の内
+    expect(cut.body).toBe("あ".repeat(170_666));
+  });
+
+  it("UTF-8 として読めないバイトは置き換えの字（3 バイト）で数える。元のバイトでは上限の内でも切る", () => {
+    // 200,000 バイトの 0xFF は、読むと U+FFFD が 200,000 字 (600,000 バイト)
+    const text = new TextDecoder().decode(new Uint8Array(200_000).fill(0xff));
+    const cut = cutRobotsTxt(text);
+    expect(cut.truncated).toBe(true);
+    expect(Buffer.byteLength(cut.body)).toBeLessThanOrEqual(ROBOTS_TXT_MAX_BYTES);
+  });
+
+  it("sha256 は本文の字を UTF-8 にしたバイトの物", () => {
+    expect(robotsTxtSha256("abc")).toBe(
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
+  });
+
+  /** robots.txt と、capture-ledger の本文を置くエンドポイントに答える fetch。置いた頼みを記録する。 */
+  const servingWithLedger = (body: string, put: () => Promise<Response>) => {
+    const puts: { url: string; init: RequestInit }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      answeringToken((url, init) => {
+        if (url.startsWith("http://capture-ledger:7070/")) {
+          puts.push({ url, init });
+          return put();
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          text: () => Promise.resolve(body),
+          arrayBuffer: () => Promise.resolve(new TextEncoder().encode(body).buffer),
+        } as Response);
+      }),
+    );
+    return puts;
+  };
+  const ok = () =>
+    Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve("{}") } as Response);
+  const plan = (urls: string[]) =>
+    planMain(
+      urls.map((url) => at(url)),
+      1000,
+      true,
+      null,
+      "Probe/1",
+      0,
+      null,
+      CRAWL,
+    );
+
+  it("取れた本文を、段の報告より先に置き、sha256 で指す。同じ段の同じ本文は 1 度だけ置く", async () => {
+    const puts = servingWithLedger(BODY, ok);
+    const got = await plan(["http://a:8080/links/hidden", "http://b:8080/open"]);
+    const sha = robotsTxtSha256(BODY);
+    expect(puts).toHaveLength(1);
+    expect(puts[0]?.url).toBe(`http://capture-ledger:7070/api/crawls/${CRAWL}/robots-txt/${sha}`);
+    expect(puts[0]?.init.method).toBe("PUT");
+    expect(puts[0]?.init.body).toBe(BODY);
+    expect(puts[0]?.init.headers).toEqual({
+      authorization: `Bearer ${TOKEN}`,
+      "content-type": "text/plain; charset=utf-8",
+    });
+    expect(
+      got.robots.map((read) => [read.host, read.bodySha256, read.bodyBytes, read.truncated]),
+    ).toEqual([
+      ["a:8080", sha, BODY.length, false],
+      ["b:8080", sha, BODY.length, false],
+    ]);
+  });
+
+  it("crawl_id が無い（古い flow）なら置かず、本文なしで報告する", async () => {
+    const puts = servingWithLedger(BODY, ok);
+    const got = await planMain(
+      [at("http://a:8080/links/hidden")],
+      1000,
+      true,
+      null,
+      "Probe/1",
+      0,
+      null,
+    );
+    expect(puts).toEqual([]);
+    expect(got.robots[0]?.bodySha256).toBeUndefined();
+    expect(got.robots[0]?.bodyBytes).toBe(BODY.length);
+  });
+
+  it("400・413 は本文なしで報告し、5xx・401・403・404 と届かない時は段を落とす", async () => {
+    for (const status of [400, 413]) {
+      const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+      servingWithLedger(BODY, () =>
+        Promise.resolve({ ok: false, status, text: () => Promise.resolve("no") } as Response),
+      );
+      const got = await plan(["http://a:8080/links/hidden"]);
+      const lines = log.mock.calls.flat().join("\n");
+      log.mockRestore();
+      expect(got.robots[0]?.bodySha256, String(status)).toBeUndefined();
+      expect(lines, String(status)).toContain("本文なしで報告する");
+    }
+    for (const status of [500, 503, 401, 403, 404]) {
+      servingWithLedger(BODY, () =>
+        Promise.resolve({ ok: false, status, text: () => Promise.resolve("no") } as Response),
+      );
+      await expect(plan(["http://a:8080/links/hidden"]), String(status)).rejects.toThrow(
+        "置けない",
+      );
+    }
+    servingWithLedger(BODY, () => Promise.reject(new Error("ECONNREFUSED")));
+    await expect(plan(["http://a:8080/links/hidden"])).rejects.toThrow("ECONNREFUSED");
+  });
+
+  it("500 KiB を超える robots.txt は、切った本文で照らす（切った先の行の Disallow は効かない）", async () => {
+    const filler = `# ${"x".repeat(97)}\n`; // 100 バイトのコメント
+    const body = `User-agent: *\n${filler.repeat(5200)}Disallow: /late\n`;
+    const puts = servingWithLedger(body, ok);
+    const got = await plan(["http://a:8080/late"]);
+    expect(got.skipped).toEqual([]);
+    expect(got.groups[0]?.urls).toEqual(["http://a:8080/late"]);
+    expect(got.robots[0]?.truncated).toBe(true);
+    expect(got.robots[0]?.bodyBytes).toBe(Buffer.byteLength(body));
+    expect(Buffer.byteLength(String(puts[0]?.init.body))).toBeLessThanOrEqual(ROBOTS_TXT_MAX_BYTES);
   });
 });

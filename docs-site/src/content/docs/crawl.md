@@ -340,6 +340,14 @@ text containing `BrowserHive` is matched under that name (its group first, then 
   matching line (a URL whose scheme differs from the robots.txt read). `report_level` sends them as `robots` and
   `results[].robotsLine`; capture-ledger keeps them in `crawl_robots`. An older capture-ledger refuses the fields with a
   400, so deploy capture-ledger first.
+- **The body as captured is kept too** (capture-ledger v0.137.0 or later). A fetched robots.txt is read as UTF-8 and cut
+  at the last line break within 500 KiB (512,000 bytes as UTF-8; the least RFC 9309 asks a reader to parse) before it
+  is matched, so a robots.txt larger than that is judged on its first 500 KiB (robots-parser alone reads about 2 MB).
+  `plan_level` puts that body in capture-ledger (`PUT /api/crawls/:id/robots-txt/:sha256`, once per body per level,
+  before the level report) and the host's read carries `bodySha256`, `bodyBytes` (the size before cutting) and
+  `truncated`. The body never rides in the step's result. If capture-ledger does not answer or answers 5xx, 401, 403
+  or 404, the plan step fails and the flow retries it (twice, 30 s apart; nothing has been captured yet); a 400 or 413
+  is reported without the body.
 
 **The User-Agent is decided per host, by `plan_level`.** Each host group carries a `userAgent`, and the
 flow hands that to `crawl_host` (not the crawl's `user_agent` directly). On a host where a

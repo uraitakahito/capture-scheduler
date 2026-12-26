@@ -140,6 +140,13 @@ schema:
       items:
         type: object
         properties:
+          bodyBytes:
+            type: number
+            description: ""
+          bodySha256:
+            type: string
+            description: ""
+            originalType: string
           fetchedAt:
             type: string
             description: ""
@@ -190,6 +197,9 @@ schema:
             type: string
             description: ""
             originalType: string
+          truncated:
+            type: boolean
+            description: ""
           userAgent:
             type: string
             description: ""

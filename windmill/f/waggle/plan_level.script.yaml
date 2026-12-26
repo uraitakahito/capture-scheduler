@@ -27,6 +27,11 @@ schema:
             description: ""
             originalType: string
       originalType: record[]
+    crawl_id:
+      type: string
+      description: ""
+      default: null
+      originalType: string
     depth:
       type: number
       description: ""

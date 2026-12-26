@@ -15,6 +15,7 @@ const SCRIPTS = [
   "index_level",
   "inspect_crawl",
   "inspect_domain",
+  "plan_level",
   "replay_bundle_level",
   "report_level",
 ];
