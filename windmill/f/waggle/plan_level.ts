@@ -142,7 +142,10 @@ export interface Overridden {
   robotsLine?: number;
 }
 
-/** robots.txt を読んだ結果。4xx は「無かった」(RFC 9309 では制限なし)、5xx は「読めなかった」(同じく全部禁止)。 */
+/**
+ * robots.txt を読んだ結果。`missing` は 500 より下で ok でない答え (ほぼ 4xx。RFC 9309 では制限なし)、`server-error` は 5xx
+ * (同じく全部禁止)。どれも、扱いは今までどおり制限なし。
+ */
 export type RobotsOutcome = "fetched" | "missing" | "server-error" | "unreachable" | "not-read";
 
 /** 当たった行 1 つの字と組 (capture-ledger の `crawl_robots_lines`)。 */
@@ -402,6 +405,8 @@ export const robotsLinesOf = (text: string): Map<number, RobotsLine> => {
   const raw = text.substring(0, 2097152).split(/\r\n|\r|\n/);
   const out = new Map<number, RobotsLine>();
   let agents: { line: number; text: string }[] = [];
+  // 組の字は組ごとに 1 度だけ作る (規則の行ごとに継ぎ直すと、名乗りが何万行も並ぶ robots.txt で重い)
+  let agentsText: string | undefined;
   let terminated = true;
   for (let i = 0; i < raw.length; i++) {
     const physical = raw[i] ?? "";
@@ -415,15 +420,17 @@ export const robotsLinesOf = (text: string): Map<number, RobotsLine> => {
     if (key === "user-agent") {
       if (terminated) agents = [];
       if (value !== "") agents.push({ line: i + 1, text: physical.trim() });
+      agentsText = undefined;
       terminated = false;
     } else if (key === "allow" || key === "disallow") {
       const head = agents[0];
       if (head !== undefined) {
+        agentsText ??= clip(agents.map((agent) => agent.text).join("\n"));
         out.set(i + 1, {
           line: i + 1,
           rule: clip(physical.trim()),
           groupLine: head.line,
-          agents: clip(agents.map((agent) => agent.text).join("\n")),
+          agents: agentsText,
         });
       }
       terminated = true;
