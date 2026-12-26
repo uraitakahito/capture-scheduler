@@ -285,6 +285,12 @@ BrowserHive へ渡し、`{chrome}` を browser の字から Headless を外し�
   1 から数えた物理の行）を持ち、その行の字と組の頭の `User-agent` の行を、ホストに 1 度だけ載せる。`-1` は当たった行なしに
   断られたページ（読んだ robots.txt と scheme の違う URL）。`report_level` が `robots` と `results[].robotsLine` で送り、
   capture-ledger が `crawl_robots` に残す。古い capture-ledger は知らない欄を 400 で断るので、capture-ledger を先に出す。
+- **撮った時の本文も残す**（capture-ledger v0.137.0 から）。取れた robots.txt は UTF-8 として読み、UTF-8 で 500 KiB（512,000
+  バイト。RFC 9309 が読む側に求める最小の量）の内の最後の改行で切ってから照らす。それより大きい robots.txt は、頭の 500 KiB で
+  判じる（robots-parser だけなら 2 MB ほどまで読む）。`plan_level` は、段の報告より先に、その本文を capture-ledger に置き
+  （`PUT /api/crawls/:id/robots-txt/:sha256`。段の同じ本文は 1 度）、ホストの読みに `bodySha256`・`bodyBytes`（切る前の大きさ）・
+  `truncated` を載せる。本文は段の結果に載せない。capture-ledger が答えない・5xx・401・403・404 なら plan の段が落ち、flow が
+  流し直す（30 秒の間で 2 回。まだ何も撮っていない）。400・413 なら本文なしで報告する。
 
 **名乗りはホストごとに `plan_level` が決める。** ホストの束が `userAgent` を持ち、flow はそれを `crawl_host` に渡す
 （クロールの `user_agent` を直には渡さない）。この段で [robots.txt の例外](#robotstxt-の例外)の行が効くホストでは、

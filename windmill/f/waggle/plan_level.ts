@@ -47,9 +47,63 @@
  * `robots` で返す。見送りの無いホストも返す —— 読めずに全部撮ったホストは、ほかのどこにも出ない。見送ったページと
  * 外したページには、当たった行の番号 (`robotsLine`) を付け、その行の字と組の `User-agent` の行をホストごとに 1 度だけ
  * `robots[].lines` に載せる。`report_level` が capture-ledger へ運ぶ (`crawl_robots`)。
+ *
+ * ## 撮った時の本文を残す (CAPTURE-475 の段 2)
+ *
+ * 取れた robots.txt は、UTF-8 として読み、UTF-8 で 500 KiB (512,000 バイト) の内の最後の改行で切ってから照らす (RFC 9309 が
+ * 読む側に求める最小の量)。robots-parser 3.1.2 は 2,097,152 字まで読むので、切らずに照らすと、残した本文の外の行で断られうる。
+ * 判定が変わるのは 500 KiB を超える robots.txt だけ。切った本文は、段の報告より先に capture-ledger の
+ * `PUT /api/crawls/:id/robots-txt/:sha256` に置き (同じ段の同じ本文は 1 度)、`robots[].bodySha256` で指す。本文は段の結果に
+ * 載せない (Windmill の job の記録と for-loop に乗せない)。
+ *
+ *   - capture-ledger が答えない・5xx・401・403・404 なら、段を落とす (flow が流し直す)。鍵や順の誤りは、直せば通る
+ *   - 400・413 (本文そのものを断る答え) なら、本文なしで報告する。今撮れているサイトのクロールを、本文を残す仕組みの誤りで止めない
  */
+import { createHash } from "node:crypto";
+
 import robotsParser from "robots-parser";
 import * as wmill from "windmill-client";
+
+// ── capture-ledger に名乗るトークン（名乗る段はどれも同じ物を持つ。test/ledger-token.test.ts が同じかを見る）──
+/**
+ * capture-ledger に名乗る access token を、client credentials で取る。
+ *
+ * capture-ledger の IdP は Amazon Cognito (手元は代役の Floci)。Windmill の flow は機械なので、人のサインインは
+ * 使えず、app client の ID と secret で M2M のトークンを取る。トークンは最長 1 日しかもたないので、
+ * 変数に入れて使い回さず、段ごとに取る。設定は変数 `u/admin/ledger_client` (secret・JSON) から読む
+ * —— 入れるのは capture-scheduler の `pnpm run windmill:capture-ledger-token`。
+ *
+ * Windmill の relative import で 1 本にまとめないのは、この版の Windmill で効くかを確かめていないから。
+ */
+const ledgerToken = async (): Promise<string> => {
+  const raw = await wmill.getVariable("u/admin/ledger_client");
+  const client = JSON.parse(raw) as {
+    tokenUrl: string;
+    clientId: string;
+    clientSecret: string;
+    scope: string;
+  };
+  const basic = btoa(`${client.clientId}:${client.clientSecret}`);
+  const res = await fetch(client.tokenUrl, {
+    method: "POST",
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      authorization: `Basic ${basic}`,
+    },
+    body: `grant_type=client_credentials&scope=${encodeURIComponent(client.scope)}`,
+  });
+  if (!res.ok) {
+    throw new Error(
+      `トークンを取れない: ${client.tokenUrl} → ${String(res.status)} ${(await res.text()).slice(0, 200)}` +
+        " —— Floci のプールを作り直した後なら、capture-ledger で pnpm run dev:up --from idp",
+    );
+  }
+  const { access_token: token } = (await res.json()) as { access_token?: unknown };
+  if (typeof token !== "string" || token === "")
+    throw new Error("token endpoint の答えに access_token が無い");
+  return token;
+};
+// ── ここまで ──
 
 /**
  * robots を照らす名前。字に `BrowserHive` があれば、その名前で照らす (robots-parser は名指しの組が先で、無ければ `*`)。
@@ -175,7 +229,37 @@ export interface RobotsRead {
   token: string;
   /** 見送ったページと外したページに当たった行。 */
   lines: RobotsLine[];
+  /** 撮った時の本文の sha256 (段 2)。capture-ledger に置けた時だけ。 */
+  bodySha256?: string;
+  /** 取った本文の、切る前のバイトの大きさ。取れた時だけ。 */
+  bodyBytes?: number;
+  /** 500 KiB で切ったか。取れた時だけ。 */
+  truncated?: boolean;
 }
+
+/** 残す本文の上限 (UTF-8 のバイト)。RFC 9309 §2.5 が読む側に求める最小の量 (500 KiB)。capture-ledger の上限と同じ。 */
+export const ROBOTS_TXT_MAX_BYTES = 512_000;
+
+/**
+ * 本文を UTF-8 で `ROBOTS_TXT_MAX_BYTES` の内に切る。切る所は、その内の最後の改行の後 (行の途中で切ると、最後の行が別の規則と
+ * して読まれうる)。改行が無ければ上限で切り、UTF-8 の字の途中にならないよう前へ戻す。`text` は読んだ後の字 (読めないバイトは
+ * U+FFFD) で、大きさはその字を UTF-8 にした物で数える —— 元のバイトで数えると、U+FFFD (3 バイト) で膨らんで上限を超えうる。
+ */
+export const cutRobotsTxt = (text: string): { body: string; truncated: boolean } => {
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.length <= ROBOTS_TXT_MAX_BYTES) return { body: text, truncated: false };
+  const head = bytes.subarray(0, ROBOTS_TXT_MAX_BYTES);
+  // 改行は robots-parser と同じく \n・\r\n・\r のどれか。\r だけで改行する robots.txt も、行の途中で切らない
+  const newline = Math.max(head.lastIndexOf(0x0a), head.lastIndexOf(0x0d));
+  let end = newline >= 0 ? newline + 1 : ROBOTS_TXT_MAX_BYTES;
+  // 改行で切らない時は、続きのバイト (10xxxxxx) の前まで戻る
+  if (newline < 0) while (end > 0 && ((bytes[end] ?? 0) & 0xc0) === 0x80) end -= 1;
+  return { body: new TextDecoder().decode(bytes.subarray(0, end)), truncated: true };
+};
+
+/** 本文の sha256 (本文の字を UTF-8 にしたバイトの。capture-ledger の `robots_txt_bodies` の鍵)。 */
+export const robotsTxtSha256 = (body: string): string =>
+  createHash("sha256").update(Buffer.from(body, "utf8")).digest("hex");
 
 export interface Plan {
   groups: HostGroup[];
@@ -363,6 +447,8 @@ const fetchRobots = async (
   outcome: Exclude<RobotsOutcome, "not-read">;
   httpStatus?: number;
   fetchedAt: string;
+  bodyBytes?: number;
+  truncated?: boolean;
 }> => {
   const url = `${scheme}//${host}/robots.txt`;
   const fetchedAt = new Date().toISOString();
@@ -376,15 +462,21 @@ const fetchRobots = async (
       const outcome = res.status >= 500 ? "server-error" : "missing";
       return { robots: undefined, text: undefined, outcome, httpStatus: res.status, fetchedAt };
     }
-    // NUL (U+0000) は U+FFFD に替えてから照らす。capture-ledger は字を Postgres の text に持ち、text は 0x00 を持てない
+    // バイトで受けて UTF-8 として読み (res.text() と同じ読み方。頭の BOM は落ちる)、500 KiB の内で切ってから照らす。
+    // NUL (U+0000) は U+FFFD に替えてから切って照らす。capture-ledger は字を Postgres の text に持ち、text は 0x00 を持てない
     // (段の報告が 500 になる)。UTF-8 として読めないバイトが U+FFFD になるのと同じ扱いで、行の番号は変わらない
-    const text = (await res.text()).replaceAll("\u0000", "\uFFFD");
+    const raw = await res.arrayBuffer();
+    const { body: text, truncated } = cutRobotsTxt(
+      new TextDecoder().decode(raw).replaceAll("\u0000", "\uFFFD"),
+    );
     return {
       robots: robotsParser(url, text),
       text,
       outcome: "fetched",
       httpStatus: res.status,
       fetchedAt,
+      bodyBytes: raw.byteLength,
+      truncated,
     };
   } catch {
     return { robots: undefined, text: undefined, outcome: "unreachable", fetchedAt };
@@ -624,6 +716,11 @@ export async function main(
    * Windmill は渡されない引数を `null` で渡すので、行を送らない古い capture-ledger でも今までどおり動く。
    */
   robots_exemptions: RobotsExemption[] | null = null,
+  /**
+   * クロールの id (CAPTURE-475 の段 2)。撮った時の robots.txt の本文を capture-ledger に置くのに使う。`null` (古い flow) なら
+   * 本文を置かず、本文なしで報告する。
+   */
+  crawl_id: string | null = null,
 ): Promise<Plan> {
   const usable = usableExemptions(robots_exemptions);
   // **`null` を「未設定」として扱う。既定引数では足りない。**
@@ -648,6 +745,47 @@ export async function main(
   const skipped: Skipped[] = [];
   const overridden: Overridden[] = [];
   const robotsReads: RobotsRead[] = [];
+  // 撮った時の本文を capture-ledger に置く (同じ段の同じ本文は 1 度)。置けた本文の sha256 を返し、置けなければ undefined
+  const placed = new Map<string, Promise<string | undefined>>();
+  let ledger: Promise<{ base: string; token: string }> | undefined;
+  const placeBody = (body: string): Promise<string | undefined> => {
+    const sha256 = robotsTxtSha256(body);
+    let at = placed.get(sha256);
+    if (at === undefined) {
+      at = (async () => {
+        if (crawl_id === null) return undefined;
+        ledger ??= (async () => ({
+          base: await wmill.getVariable("u/admin/waggle_api_url"),
+          token: await ledgerToken(),
+        }))();
+        const { base, token } = await ledger;
+        const res = await fetch(`${base}/api/crawls/${crawl_id}/robots-txt/${sha256}`, {
+          method: "PUT",
+          headers: {
+            authorization: `Bearer ${token}`,
+            "content-type": "text/plain; charset=utf-8",
+          },
+          body,
+          // 答えない capture-ledger で段を止め続けない (時間切れは段を落とし、flow が流し直す)
+          signal: AbortSignal.timeout(30_000),
+        });
+        if (res.ok) return sha256;
+        const said = (await res.text()).slice(0, 300);
+        // 本文そのものを断る答え (流し直しても通らない) は、本文なしで報告する。ほかは段を落とし、flow に流し直させる
+        if (res.status === 400 || res.status === 413) {
+          console.log(
+            `robots.txt の本文を置けない (${String(res.status)} ${said})。本文なしで報告する`,
+          );
+          return undefined;
+        }
+        throw new Error(
+          `robots.txt の本文を capture-ledger に置けない: ${String(res.status)} ${said}`,
+        );
+      })();
+      placed.set(sha256, at);
+    }
+    return at;
+  };
   const rawEndpoints = await wmill.getVariable("u/admin/browserhive_endpoints");
 
   // **名乗りはホストごとに、robots.txt を読む前に決める。** この段で効く行が在れば、そのホストのページはみな (robots.txt が
@@ -748,6 +886,7 @@ export async function main(
     }
 
     // 読んだ結果は、撮るページの無いホストも残す (全部を見送ったホストも、読めずに全部撮ったホストも)
+    const bodySha256 = read?.text === undefined ? undefined : await placeBody(read.text);
     robotsReads.push({
       host,
       origin: `${scheme}//${host}`,
@@ -757,6 +896,9 @@ export async function main(
       userAgent: readAs,
       token,
       lines: [...hitLines.values()].sort((a, b) => a.line - b.line),
+      ...(bodySha256 === undefined ? {} : { bodySha256 }),
+      ...(read?.bodyBytes === undefined ? {} : { bodyBytes: read.bodyBytes }),
+      ...(read?.truncated === undefined ? {} : { truncated: read.truncated }),
     });
 
     if (allowed.length === 0) continue;
