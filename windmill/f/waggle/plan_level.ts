@@ -249,7 +249,8 @@ export const cutRobotsTxt = (text: string): { body: string; truncated: boolean }
   const bytes = new TextEncoder().encode(text);
   if (bytes.length <= ROBOTS_TXT_MAX_BYTES) return { body: text, truncated: false };
   const head = bytes.subarray(0, ROBOTS_TXT_MAX_BYTES);
-  const newline = head.lastIndexOf(0x0a);
+  // 改行は robots-parser と同じく \n・\r\n・\r のどれか。\r だけで改行する robots.txt も、行の途中で切らない
+  const newline = Math.max(head.lastIndexOf(0x0a), head.lastIndexOf(0x0d));
   let end = newline >= 0 ? newline + 1 : ROBOTS_TXT_MAX_BYTES;
   // 改行で切らない時は、続きのバイト (10xxxxxx) の前まで戻る
   if (newline < 0) while (end > 0 && ((bytes[end] ?? 0) & 0xc0) === 0x80) end -= 1;
@@ -765,6 +766,8 @@ export async function main(
             "content-type": "text/plain; charset=utf-8",
           },
           body,
+          // 答えない capture-ledger で段を止め続けない (時間切れは段を落とし、flow が流し直す)
+          signal: AbortSignal.timeout(30_000),
         });
         if (res.ok) return sha256;
         const said = (await res.text()).slice(0, 300);

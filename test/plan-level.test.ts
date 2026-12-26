@@ -1253,6 +1253,12 @@ describe("撮った時の robots.txt の本文（CAPTURE-475 の段 2）", () =>
     expect(Buffer.byteLength(cut.body)).toBe(ROBOTS_TXT_MAX_BYTES);
   });
 
+  it("\\r だけで改行する本文も、行の途中で切らない", () => {
+    const line = `Disallow: /${"x".repeat(88)}\r`; // 100 バイト
+    const cut = cutRobotsTxt(line.repeat(6000));
+    expect(cut.body).toBe(line.repeat(5120));
+  });
+
   it("改行が無ければ上限で切り、UTF-8 の字の途中にしない", () => {
     const text = "あ".repeat(200_000); // 3 バイト × 200,000
     const cut = cutRobotsTxt(text);
@@ -1317,6 +1323,7 @@ describe("撮った時の robots.txt の本文（CAPTURE-475 の段 2）", () =>
     expect(puts[0]?.url).toBe(`http://capture-ledger:7070/api/crawls/${CRAWL}/robots-txt/${sha}`);
     expect(puts[0]?.init.method).toBe("PUT");
     expect(puts[0]?.init.body).toBe(BODY);
+    expect(puts[0]?.init.signal).toBeInstanceOf(AbortSignal);
     expect(puts[0]?.init.headers).toEqual({
       authorization: `Bearer ${TOKEN}`,
       "content-type": "text/plain; charset=utf-8",
