@@ -75,12 +75,30 @@ export interface PageResult {
   manifestError?: string;
   /** robots.txt を例外で外して撮ったページの、行の番号。`main` が `overridden` から付ける。外したページにだけ在る。 */
   robotsExemptionId?: string;
+  /**
+   * robots.txt の当たった行の番号 (CAPTURE-475)。見送ったページには flow が `plan.skipped` から、外したページには `main` が
+   * `overridden` から付ける。行の字と組は `robots` の `lines` に在る。
+   */
+  robotsLine?: number;
 }
 
 /** `plan_level` が robots.txt を例外で外して通したページと、その行の番号 (`plan_level.ts` の同名の型)。 */
 export interface Overridden {
   url: string;
   exemptionId: string;
+  robotsLine?: number;
+}
+
+/** `plan_level` がホストごとに robots.txt を読んだ結果と当たった行 (`plan_level.ts` の `RobotsRead`)。 */
+export interface RobotsRead {
+  host: string;
+  origin: string;
+  outcome: "fetched" | "missing" | "server-error" | "unreachable" | "not-read";
+  httpStatus?: number;
+  fetchedAt?: string;
+  userAgent: string;
+  token: string;
+  lines: { line: number; rule: string; groupLine: number; agents: string }[];
 }
 
 export interface NextPage {
@@ -121,20 +139,31 @@ export async function main(
    * `null`・`undefined` は空 (古い flow の形・行の無い段)。
    */
   overridden: Overridden[] | null = null,
+  /**
+   * `plan_level` がホストごとに robots.txt を読んだ結果と当たった行 (CAPTURE-475)。flow が `results.plan.robots` をそのまま
+   * 渡す。`null`・`undefined`・空は送らない (古い flow の形)。
+   */
+  robots: RobotsRead[] | null = null,
 ): Promise<LevelOutcome> {
   // **外したページの結果に、行の番号を付ける。** flow の式ではなくここで付ける (単体試験の在る所に置く)。
   // 外したページが無ければ、送る本文は今までと 1 字も変わらない —— 例外を知らない capture-ledger は、知らない欄を
   // 400 で断るので、欄は外したページが在るときだけ出す。
-  const exemptionOf = new Map(
-    (Array.isArray(overridden) ? overridden : []).map((o) => [o.url, o.exemptionId]),
-  );
+  const exemptionOf = new Map((Array.isArray(overridden) ? overridden : []).map((o) => [o.url, o]));
   const reported =
     exemptionOf.size === 0
       ? results
       : results.map((result) => {
-          const robotsExemptionId = exemptionOf.get(result.url);
-          return robotsExemptionId === undefined ? result : { ...result, robotsExemptionId };
+          const exempted = exemptionOf.get(result.url);
+          if (exempted === undefined) return result;
+          return {
+            ...result,
+            robotsExemptionId: exempted.exemptionId,
+            ...(exempted.robotsLine === undefined ? {} : { robotsLine: exempted.robotsLine }),
+          };
         });
+  // 読んだ結果は、在る時だけ載せる。robots.txt を知らない capture-ledger (v0.136.0 より前) は知らない欄を 400 で断るので、
+  // capture-ledger を先に出す
+  const reads = Array.isArray(robots) ? robots : [];
 
   // **設定は変数から読む。引数では受けない。**
   // Windmill は schema の既定値を UI からの実行にしか埋めない (`crawl_host.ts` に詳しい)。
@@ -152,6 +181,7 @@ export async function main(
     body: JSON.stringify({
       depth,
       results: reported,
+      ...(reads.length > 0 && { robots: reads }),
       // 走った JS の hash と変換の記録。capture-ledger は固定した capture scripts の各要素に写し、段ごとに同じ値かを見る
       // (違えば 409)。capture-ledger 側では必須 —— 載せ忘れは 400 で、この段が落ちる
       compiled: {

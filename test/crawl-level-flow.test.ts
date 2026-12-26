@@ -112,6 +112,14 @@ describe("flow が robots.txt の例外を運ぶ", () => {
     });
   });
 
+  it("report の段は、plan_level が robots.txt を読んだ結果をそのまま渡し、見送ったページには当たった行の番号を運ぶ（CAPTURE-475）", () => {
+    expect(report?.value.input_transforms?.["robots"]).toEqual({
+      type: "javascript",
+      expr: "results.plan.robots",
+    });
+    expect(report?.value.input_transforms?.["results"]?.expr).toContain("robotsLine: s.robotsLine");
+  });
+
   it("report の段は、plan_level が外したページの一覧をそのまま渡す（番号を付けるのは report_level）", () => {
     expect(report?.value.input_transforms?.["overridden"]).toEqual({
       type: "javascript",

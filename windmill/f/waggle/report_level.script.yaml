@@ -64,6 +64,9 @@ schema:
             type: string
             description: ""
             originalType: string
+          robotsLine:
+            type: number
+            description: ""
           url:
             type: string
             description: ""
@@ -101,6 +104,9 @@ schema:
             type: string
             description: ""
             originalType: string
+          robotsLine:
+            type: number
+            description: ""
           skipReason:
             type: string
             description: ""
@@ -122,6 +128,69 @@ schema:
             description: ""
             originalType: string
           url:
+            type: string
+            description: ""
+            originalType: string
+      originalType: record[]
+    robots:
+      type: array
+      description: ""
+      default: null
+      format: resource-robots_read
+      items:
+        type: object
+        properties:
+          fetchedAt:
+            type: string
+            description: ""
+            originalType: string
+          host:
+            type: string
+            description: ""
+            originalType: string
+          httpStatus:
+            type: number
+            description: ""
+          lines:
+            type: array
+            description: ""
+            items:
+              type: object
+              properties:
+                agents:
+                  type: string
+                  description: ""
+                  originalType: string
+                groupLine:
+                  type: number
+                  description: ""
+                line:
+                  type: number
+                  description: ""
+                rule:
+                  type: string
+                  description: ""
+                  originalType: string
+            originalType: record[]
+          origin:
+            type: string
+            description: ""
+            originalType: string
+          outcome:
+            type: string
+            description: ""
+            enum:
+              - fetched
+              - missing
+              - server-error
+              - unreachable
+              - not-read
+            originalType: enum
+          token:
+            type: string
+            description: ""
+            originalType: string
+          userAgent:
             type: string
             description: ""
             originalType: string
