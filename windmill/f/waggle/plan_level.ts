@@ -376,7 +376,9 @@ const fetchRobots = async (
       const outcome = res.status >= 500 ? "server-error" : "missing";
       return { robots: undefined, text: undefined, outcome, httpStatus: res.status, fetchedAt };
     }
-    const text = await res.text();
+    // NUL (U+0000) は U+FFFD に替えてから照らす。capture-ledger は字を Postgres の text に持ち、text は 0x00 を持てない
+    // (段の報告が 500 になる)。UTF-8 として読めないバイトが U+FFFD になるのと同じ扱いで、行の番号は変わらない
+    const text = (await res.text()).replaceAll("\u0000", "\uFFFD");
     return {
       robots: robotsParser(url, text),
       text,
