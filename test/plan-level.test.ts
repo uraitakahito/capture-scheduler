@@ -1206,3 +1206,21 @@ describe("robots.txt を読んだ結果と当たった行（CAPTURE-475）", () 
     ]);
   });
 });
+
+describe("NUL を含む robots.txt（capture-ledger の text は 0x00 を持てない）", () => {
+  it("NUL は U+FFFD に替えてから照らし、行の番号と判定は変わらない", async () => {
+    robotsServing("User-agent: *\u0000\nDisallow: /links/hidden\u0000x\n");
+    const plan = await main([at("http://m:8080/links/hidden")], 1000);
+    // 替えた後の型 "/links/hidden\uFFFDx" は /links/hidden に当たらない (替える前も NUL が残って当たらない)
+    expect(plan.skipped).toEqual([]);
+    robotsServing("User-agent: *\u0000\nDisallow: /links/hidden\n# \u0000\n");
+    const hit = await main([at("http://m:8080/links/hidden")], 1000);
+    expect(hit.skipped).toEqual([
+      { url: "http://m:8080/links/hidden", reason: "robots", robotsLine: 2 },
+    ]);
+    expect(hit.robots[0]?.lines).toEqual([
+      { line: 2, rule: "Disallow: /links/hidden", groupLine: 1, agents: "User-agent: *\uFFFD" },
+    ]);
+    expect(JSON.stringify(hit)).not.toContain("\\u0000");
+  });
+});
