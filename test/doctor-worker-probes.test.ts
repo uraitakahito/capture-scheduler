@@ -110,7 +110,28 @@ describe("readContainerApi", () => {
       /windmill:bootstrap.*pnpm run connect.*起こし直して.*windmill:capture-ledger-token/,
     );
     expect(need(verdict)).toMatch(/dev:up --from bootstrap/);
+    expect(need(verdict)).not.toMatch(/--from token/);
   });
+
+  // 上書きの宛先は bootstrap が組まないので、組み直しても直らない。直すのは宛先を書き換える token の段だけ
+  // (worker から組む宛先の上の試験と、案内の分かれ目で区別する。CAPTURE-614)。
+  it.each([7, 28])(
+    "CAPTURE_LEDGER_API_URL の上書きと宛先が違えば (rc=%i)、token の段だけを言い、組み直す手は言わない",
+    (rc) => {
+      const verdict = readContainerApi({
+        url: "http://192.168.64.1:7070",
+        answer: { http: "000", rc },
+        expected: { url: "http://10.0.0.9:7070", from: "override" },
+      });
+      expect(need(verdict)).toMatch(/CAPTURE_LEDGER_API_URL の http:\/\/10\.0\.0\.9:7070 と違う/);
+      expect(need(verdict)).toMatch(/→ pnpm run windmill:capture-ledger-token/);
+      expect(need(verdict)).toMatch(/dev:up --from token/);
+      expect(need(verdict)).not.toMatch(/ネットワークの番地が替わった/);
+      expect(need(verdict)).not.toMatch(/windmill:bootstrap/);
+      expect(need(verdict)).not.toMatch(/起こし直して/);
+      expect(need(verdict)).not.toMatch(/--from bootstrap/);
+    },
+  );
 
   it("宛先が合っていて refused なら、API がその住所で待っていないと言い、組み直す 4 つの手を言う（CAPTURE-614）", () => {
     const verdict = readContainerApi({
