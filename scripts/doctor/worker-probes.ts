@@ -140,13 +140,16 @@ export const readContainerApi = ({
         " → pnpm run windmill:capture-ledger-token (capture-ledger からなら pnpm run dev:up --from token)",
     };
   }
+  // 7 (refused): その住所で待つ API が居ない。API は 127.0.0.1 と worker の gateway だけで待つので
+  // (CAPTURE-614)、引き渡しが古い・gateway が替わった後で起こし直していない、でも出る。
   if (answer.rc === 7) {
     return {
       ok: false,
       need:
-        `worker から ${url} に届かない (refused) —— API が 127.0.0.1 で待っている ` +
-        "(CAPTURE_LEDGER_API_HOST=0.0.0.0 が効いていない) → " +
-        "capture-ledger で pnpm run connect を打ち (windmill:bootstrap が引き渡した行を .env.local に写す)、API を起こし直す",
+        `worker から ${url} に届かない (refused) —— API がこの住所で待っていない ` +
+        "(CAPTURE_LEDGER_API_HOST に worker の今の gateway が無い。引き渡しが古いか、gateway が替わった後に組み直していない) → " +
+        "この repo で pnpm run windmill:bootstrap、capture-ledger で pnpm run connect を打ち、API を起こし直してから " +
+        "pnpm run windmill:capture-ledger-token",
     };
   }
   // 52 (空の応え)・56 (受けてから切られた): API は待っていて、受けた後に切った。多くは、capture-ledger の
@@ -159,8 +162,8 @@ export const readContainerApi = ({
       need:
         `worker から ${url} への接続を API が切った —— 多くは、worker の番地が capture-ledger の ` +
         "CAPTURE_LEDGER_API_ALLOW_FROM の範囲の外 (API の log の「Refused a connection」に番地が出る) → " +
-        "この repo の CONTAINER_NETWORK (scripts/env.ts) を worker のネットワークに合わせ、" +
-        "pnpm run windmill:bootstrap と capture-ledger の pnpm run connect を打ち直して API を起こし直す。" +
+        "pnpm run windmill:bootstrap (worker の番地から範囲を組み直す) と capture-ledger の " +
+        "pnpm run connect を打ち直して API を起こし直す。" +
         "log にその行が無ければ、API が落ちた・起こし直しの最中だった跡を見る",
     };
   }

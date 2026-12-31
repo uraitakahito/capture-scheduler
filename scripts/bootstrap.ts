@@ -27,6 +27,7 @@ import { relative } from "node:path";
 import {
   guardEnv,
   ledgerEnv,
+  ledgerListen,
   optional,
   windmillFetch,
   windmillUrl,
@@ -115,6 +116,9 @@ const createToken = async (session: string): Promise<{ token: string; earlier: b
 };
 
 const main = async () => {
+  // capture-ledger の API が待つ住所と受ける範囲は、worker の今のネットワークから組む (`ledgerListen`)。
+  // **token を作る前に読む** —— 読めずに止まった時に、使われない token だけが Windmill に残らないため。
+  const listen = ledgerListen();
   await waitForWindmill();
   process.stderr.write("\n");
 
@@ -134,7 +138,7 @@ const main = async () => {
 
   // 標準出力は `WINDMILL_TOKEN=` の 1 行のまま (上の約束)。以下は標準エラーへ。
   const { path: envLocal } = upsertEnvLocal({ WINDMILL_TOKEN: token });
-  const handoff = writeHandoff(ledgerEnv({ windmillUrl: windmillUrl(), workspace, token }));
+  const handoff = writeHandoff(ledgerEnv({ windmillUrl: windmillUrl(), workspace, token, listen }));
   const shown = (path: string): string => relative(process.cwd(), path);
   process.stderr.write(
     `\n── 書いたファイル (どちらもこの repo の中。.env は触っていません) ──\n` +
