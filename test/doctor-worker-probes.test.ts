@@ -105,8 +105,11 @@ describe("readContainerApi", () => {
       expected: FROM_WORKER,
     });
     expect(need(verdict)).toMatch(/worker の今の gateway の http:\/\/192\.168\.66\.1:7070 と違う/);
-    expect(need(verdict)).toMatch(/windmill:capture-ledger-token/);
-    expect(need(verdict)).toMatch(/dev:up --from token/);
+    // API の待ち受けと範囲も古い番地のままなので、token の段だけでは直らない（CAPTURE-614）
+    expect(need(verdict)).toMatch(
+      /windmill:bootstrap.*pnpm run connect.*起こし直して.*windmill:capture-ledger-token/,
+    );
+    expect(need(verdict)).toMatch(/dev:up --from bootstrap/);
   });
 
   it("宛先が合っていて refused なら、API がその住所で待っていないと言い、組み直す 4 つの手を言う（CAPTURE-614）", () => {

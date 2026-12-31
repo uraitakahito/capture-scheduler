@@ -134,10 +134,15 @@ export const readContainerApi = ({
   if (expected !== undefined && expected.url !== url) {
     return {
       ok: false,
+      // gateway が替わった時は、API の待ち受けと範囲も古い番地のまま (CAPTURE-614。bootstrap が書く)。
+      // token の段だけでは rc=7 に替わるだけなので、組み直す手をみな言う。上書きの時は宛先を書き換える段だけ。
       need:
         `変数の宛先 ${url} が、${expectedLabel(expected)} と違う` +
-        (expected.from === "worker" ? " (ネットワークの番地が替わった)" : "") +
-        " → pnpm run windmill:capture-ledger-token (capture-ledger からなら pnpm run dev:up --from token)",
+        (expected.from === "worker"
+          ? " (ネットワークの番地が替わった) → この repo で pnpm run windmill:bootstrap、capture-ledger で " +
+            "pnpm run connect を打ち、API を起こし直してから pnpm run windmill:capture-ledger-token " +
+            "(capture-ledger からなら pnpm run dev:up --from bootstrap)"
+          : " → pnpm run windmill:capture-ledger-token (capture-ledger からなら pnpm run dev:up --from token)"),
     };
   }
   // 7 (refused): その住所で待つ API が居ない。API は 127.0.0.1 と worker の gateway だけで待つので

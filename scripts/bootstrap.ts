@@ -119,6 +119,16 @@ const main = async () => {
   // capture-ledger の API が待つ住所と受ける範囲は、worker の今のネットワークから組む (`ledgerListen`)。
   // **token を作る前に読む** —— 読めずに止まった時に、使われない token だけが Windmill に残らないため。
   const listen = ledgerListen();
+  // 範囲の上書きは、宛先の上書きと組でだけ読む (`ledgerListen`)。範囲だけを書いた人が効いたと思い込まないよう言う。
+  if (
+    optional("CAPTURE_LEDGER_API_ALLOW_FROM", "") !== "" &&
+    optional("CAPTURE_LEDGER_API_URL", "") === ""
+  ) {
+    process.stderr.write(
+      "CAPTURE_LEDGER_API_ALLOW_FROM は読みません (CAPTURE_LEDGER_API_URL を書いた時だけ使う)。" +
+        `範囲は worker の番地から組みます: ${listen.allowFrom}\n`,
+    );
+  }
   await waitForWindmill();
   process.stderr.write("\n");
 
