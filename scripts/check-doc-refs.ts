@@ -187,10 +187,15 @@ for (const section of Object.values(SECTIONS)) {
 // 綴りが一字でも違えば flow は 401 になるので、名前と値の一致は緩めない。
 const LEDGER_BLOCK = /^```dotenv title="[^"]*capture-ledger[^"]*"\n([\s\S]*?)^```$/m;
 const TOKEN_NAME = "CAPTURE_LEDGER_CRAWL_WEBHOOK_TOKEN";
+// 待ち受けと範囲は、bootstrap が worker の今のネットワークから組む値 (`ledgerListen`) で、Mac ごとに違う。
+// CI には worker も無いので、その所だけは置き場所の字で比べる (docs にも同じ字を書く)。名前と、ほかの
+// 値の一致は緩めない。
+const LISTEN_PLACEHOLDER = { host: "127.0.0.1,<worker gateway>", allowFrom: "<worker network>" };
 const expectedLedger = ledgerEnv({
   windmillUrl: windmillUrl(),
   workspace: windmillWorkspace(),
   token: "",
+  listen: LISTEN_PLACEHOLDER,
 });
 for (const page of ["quickstart.md", join("ja", "quickstart.md")]) {
   const block = LEDGER_BLOCK.exec(readFileSync(join(DOCS, page), "utf8"));

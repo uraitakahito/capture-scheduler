@@ -22,8 +22,10 @@ import {
   ledgerApiUrl,
   HOST_TS_COMPILE,
   ledgerEnv,
+  ledgerListen,
   optional,
   parseWorkerGateway,
+  parseWorkerNetwork,
   repoRoot,
   required,
 } from "../scripts/env.js";
@@ -104,6 +106,8 @@ describe("CRAWL_FLOW_PATH", () => {
  * 残り (待ち受けと当時の issuer) を書き漏らした API で 2 度止まった (2026-09-19・20)。ts-compile の宛先は
  * 2026-11-05 に、人が書き足すまで API が起動で止まった。
  */
+const LISTEN = { host: "127.0.0.1,192.168.67.1", allowFrom: "192.168.67.0/24" };
+
 describe("ledgerEnv", () => {
   it("capture-ledger の変数名で、webhook の URL・token・待ち受け・受ける範囲・ts-compile の宛先を返す", () => {
     expect(
@@ -111,12 +115,13 @@ describe("ledgerEnv", () => {
         windmillUrl: "http://127.0.0.1:8000",
         workspace: "crawler",
         token: "tok",
+        listen: { host: "127.0.0.1,192.168.67.1", allowFrom: "192.168.67.0/24" },
       }),
     ).toEqual([
       "CAPTURE_LEDGER_CRAWL_WEBHOOK_URL=http://127.0.0.1:8000/api/w/crawler/jobs/run/f/f/waggle/crawl_level",
       "CAPTURE_LEDGER_CRAWL_WEBHOOK_TOKEN=tok",
-      "CAPTURE_LEDGER_API_HOST=0.0.0.0",
-      "CAPTURE_LEDGER_API_ALLOW_FROM=192.168.64.0/22",
+      "CAPTURE_LEDGER_API_HOST=127.0.0.1,192.168.67.1",
+      "CAPTURE_LEDGER_API_ALLOW_FROM=192.168.67.0/24",
       "CAPTURE_LEDGER_TS_COMPILE_URL=http://127.0.0.1:28080",
     ]);
   });
@@ -128,6 +133,7 @@ describe("ledgerEnv", () => {
       windmillUrl: "http://127.0.0.1:8000",
       workspace: "crawler",
       token: "tok",
+      listen: LISTEN,
     });
     expect(lines.filter((line) => line.startsWith("CAPTURE_LEDGER_OIDC_"))).toEqual([]);
   });
@@ -137,6 +143,7 @@ describe("ledgerEnv", () => {
       windmillUrl: "http://127.0.0.1:8000",
       workspace: "crawler",
       token: "tok",
+      listen: LISTEN,
     });
     expect(lines).toContain(`CAPTURE_LEDGER_TS_COMPILE_URL=${HOST_TS_COMPILE}`);
   });
@@ -227,6 +234,101 @@ describe("ledgerApiUrl", () => {
     };
     expect(() => ledgerApiUrl(inspect)).toThrow(
       /ENOENT.*container-compose up -d.*CAPTURE_LEDGER_API_URL/,
+    );
+  });
+});
+
+describe("parseWorkerNetwork", () => {
+  it("worker の番地と長さから、そのネットワークを組む（実際の出力で）", () => {
+    expect(parseWorkerNetwork(INSPECT_WORKER)).toBe("192.168.64.0/24");
+  });
+
+  it.each([
+    ["192.168.67.32/24", "192.168.67.0/24"],
+    ["192.168.67.32/22", "192.168.64.0/22"],
+    ["10.1.2.3/16", "10.1.0.0/16"],
+    ["10.1.2.3/32", "10.1.2.3/32"],
+    ["200.1.2.3/1", "128.0.0.0/1"],
+  ])("長さを決め打ちしない（%s → %s）", (address, network) => {
+    const json = JSON.stringify([
+      { status: { networks: [{ network: "default", ipv4Gateway: "x", ipv4Address: address }] } },
+    ]);
+    expect(parseWorkerNetwork(json)).toBe(network);
+  });
+
+  it.each([
+    ["長さが無い", "192.168.67.32"],
+    ["IPv6", "fde1::1/64"],
+    ["番地が 255 を越える", "192.168.300.1/24"],
+    ["長さが 32 を越える", "192.168.67.32/40"],
+  ])("読めなければ、上書きの 2 つの変数を名指しして投げる（%s）", (_, address) => {
+    const json = JSON.stringify([
+      { status: { networks: [{ network: "default", ipv4Address: address }] } },
+    ]);
+    expect(() => parseWorkerNetwork(json)).toThrow(
+      /CAPTURE_LEDGER_API_URL と CAPTURE_LEDGER_API_ALLOW_FROM/,
+    );
+  });
+});
+
+/**
+ * capture-ledger の API をどこで待たせ、誰の接続を受けさせるか（CAPTURE-614）。0.0.0.0 にせず、
+ * 127.0.0.1 と worker の gateway だけで待たせる。範囲は worker のネットワーク。
+ */
+describe("ledgerListen", () => {
+  const KEYS = ["CAPTURE_LEDGER_API_URL", "CAPTURE_LEDGER_API_ALLOW_FROM"] as const;
+  const saved = KEYS.map((key) => process.env[key]);
+  beforeEach(() => {
+    for (const key of KEYS) delete process.env[key];
+  });
+  afterEach(() => {
+    KEYS.forEach((key, index) => {
+      const value = saved[index];
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    });
+  });
+
+  it("書いていなければ、worker の 1 度の inspect から gateway と番地を読んで組む", () => {
+    const inspect = vi.fn(() => INSPECT_WORKER);
+    expect(ledgerListen(inspect)).toEqual({
+      host: "127.0.0.1,192.168.64.1",
+      allowFrom: "192.168.64.0/24",
+    });
+    expect(inspect).toHaveBeenCalledTimes(1);
+  });
+
+  it("0.0.0.0 は返さない", () => {
+    expect(ledgerListen(() => INSPECT_WORKER).host).not.toMatch(/0\.0\.0\.0/);
+  });
+
+  it("宛先を上書きしていれば、その host と範囲の上書きを使う（worker は訊かない）", () => {
+    process.env["CAPTURE_LEDGER_API_URL"] = "http://10.0.0.1:7070";
+    process.env["CAPTURE_LEDGER_API_ALLOW_FROM"] = "10.0.0.0/24";
+    const inspect = vi.fn(() => INSPECT_WORKER);
+    expect(ledgerListen(inspect)).toEqual({ host: "127.0.0.1,10.0.0.1", allowFrom: "10.0.0.0/24" });
+    expect(inspect).not.toHaveBeenCalled();
+  });
+
+  it("上書きの host が番地でなければ、黙って 0.0.0.0 に落とさず止める", () => {
+    process.env["CAPTURE_LEDGER_API_URL"] = "http://host.containers.internal:7070";
+    process.env["CAPTURE_LEDGER_API_ALLOW_FROM"] = "10.0.0.0/24";
+    expect(() => ledgerListen(() => INSPECT_WORKER)).toThrow(/IPv4 の番地でありません/);
+  });
+
+  it("宛先だけを上書きして範囲が無ければ、inspect に戻らず CAPTURE_LEDGER_API_ALLOW_FROM を名指して止める", () => {
+    process.env["CAPTURE_LEDGER_API_URL"] = "http://10.0.0.1:7070";
+    const inspect = vi.fn(() => INSPECT_WORKER);
+    expect(() => ledgerListen(inspect)).toThrow(/CAPTURE_LEDGER_API_ALLOW_FROM/);
+    expect(inspect).not.toHaveBeenCalled();
+  });
+
+  it("worker を訊けなければ、compose を起こす手と上書きの 2 つの変数を名指しして投げる", () => {
+    const inspect = () => {
+      throw new Error("spawnSync container ENOENT");
+    };
+    expect(() => ledgerListen(inspect)).toThrow(
+      /ENOENT.*container-compose up -d.*CAPTURE_LEDGER_API_URL と CAPTURE_LEDGER_API_ALLOW_FROM/,
     );
   });
 });

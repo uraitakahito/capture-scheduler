@@ -105,19 +105,26 @@ describe("readContainerApi", () => {
       expected: FROM_WORKER,
     });
     expect(need(verdict)).toMatch(/worker の今の gateway の http:\/\/192\.168\.66\.1:7070 と違う/);
-    expect(need(verdict)).toMatch(/windmill:capture-ledger-token/);
-    expect(need(verdict)).toMatch(/dev:up --from token/);
+    // API の待ち受けと範囲も古い番地のままなので、token の段だけでは直らない（CAPTURE-614）
+    expect(need(verdict)).toMatch(
+      /windmill:bootstrap.*pnpm run connect.*起こし直して.*windmill:capture-ledger-token/,
+    );
+    expect(need(verdict)).toMatch(/dev:up --from bootstrap/);
   });
 
-  it("宛先が合っていて refused なら、API が 127.0.0.1 で待っていると言う", () => {
+  it("宛先が合っていて refused なら、API がその住所で待っていないと言い、組み直す 4 つの手を言う（CAPTURE-614）", () => {
     const verdict = readContainerApi({
       url: URL,
       answer: { http: "000", rc: 7 },
       expected: FROM_WORKER,
     });
-    expect(need(verdict)).toMatch(/API が 127\.0\.0\.1 で待っている/);
-    expect(need(verdict)).toMatch(/CAPTURE_LEDGER_API_HOST=0\.0\.0\.0/);
-    expect(need(verdict)).toMatch(/capture-ledger で pnpm run connect を打ち/);
+    expect(need(verdict)).toMatch(/API がこの住所で待っていない/);
+    expect(need(verdict)).toMatch(/CAPTURE_LEDGER_API_HOST に worker の今の gateway が無い/);
+    expect(need(verdict)).toMatch(
+      /windmill:bootstrap.*pnpm run connect.*起こし直して.*windmill:capture-ledger-token/,
+    );
+    // 0.0.0.0 に戻させない (LAN の番地にも繋がる)
+    expect(need(verdict)).not.toMatch(/0\.0\.0\.0/);
   });
 
   // 2026-12-02 に実測: 受けてから destroy された接続に、curl は rc=56 (Connection reset by peer) を返す。
@@ -131,9 +138,9 @@ describe("readContainerApi", () => {
       });
       expect(need(verdict)).toMatch(/API が切った/);
       expect(need(verdict)).toMatch(/CAPTURE_LEDGER_API_ALLOW_FROM の範囲の外/);
-      expect(need(verdict)).not.toMatch(/127\.0\.0\.1 で待っている/);
-      // .env.local を直させない (次の connect で戻る)。直すのは引き渡しの元
-      expect(need(verdict)).toMatch(/CONTAINER_NETWORK \(scripts\/env\.ts\)/);
+      expect(need(verdict)).not.toMatch(/この住所で待っていない/);
+      // .env.local を直させない (次の connect で戻る)。直すのは引き渡しの元 (bootstrap が組み直す)
+      expect(need(verdict)).toMatch(/windmill:bootstrap \(worker の番地から範囲を組み直す\)/);
       expect(need(verdict)).not.toMatch(/\.env\.local/);
     },
   );
