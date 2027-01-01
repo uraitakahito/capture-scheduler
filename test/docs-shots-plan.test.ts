@@ -2,7 +2,7 @@
  * docs:shots の、どの絵を撮るかと、撮影条件の記録の書き換え (`scripts/docs-shots/plan.ts`)。
  *
  * 守りたいのは 2 つ: 教材の run が無いことで、その run を開かない絵まで撮れなくならないこと。1 枚だけ撮り直した
- * ときに、撮らなかった絵の版と時刻が変わらないこと。
+ * ときに、撮らなかった絵のバージョンと時刻が変わらないこと。
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";

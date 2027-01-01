@@ -462,7 +462,7 @@ describe("robots.txt の例外", () => {
   });
 
   // robots-parser 3.1 で変わった読み方を押さえる（3.0.1 では逆の答え。CAPTURE-507）。
-  // 版を上げて当たりが変われば、ここが知らせる。
+  // バージョンを上げて当たりが変われば、ここが知らせる。
   it("型の ~ は、URL の %7E にも当たる（RFC 9309 のとおり、符号化しない字の %XX を戻して比べる）", async () => {
     robotsServing(EXEMPT);
     const url = "http://m:8080/exempt/%7Euser";

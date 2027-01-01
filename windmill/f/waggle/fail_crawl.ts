@@ -30,7 +30,7 @@ import * as wmill from "windmill-client";
  * 変数に入れて使い回さず、段ごとに取る。設定は変数 `u/admin/ledger_client` (secret・JSON) から読む
  * —— 入れるのは capture-scheduler の `pnpm run windmill:capture-ledger-token`。
  *
- * Windmill の relative import で 1 本にまとめないのは、この版の Windmill で効くかを確かめていないから。
+ * Windmill の relative import で 1 本にまとめないのは、このバージョンの Windmill で効くかを確かめていないから。
  */
 const ledgerToken = async (): Promise<string> => {
   const raw = await wmill.getVariable("u/admin/ledger_client");

@@ -28,7 +28,7 @@ import * as wmill from "windmill-client";
  * 変数に入れて使い回さず、段ごとに取る。設定は変数 `u/admin/ledger_client` (secret・JSON) から読む
  * —— 入れるのは capture-scheduler の `pnpm run windmill:capture-ledger-token`。
  *
- * Windmill の relative import で 1 本にまとめないのは、この版の Windmill で効くかを確かめていないから。
+ * Windmill の relative import で 1 本にまとめないのは、このバージョンの Windmill で効くかを確かめていないから。
  */
 const ledgerToken = async (): Promise<string> => {
   const raw = await wmill.getVariable("u/admin/ledger_client");
@@ -207,7 +207,7 @@ export async function main(
             " (capture-ledger: pnpm run idp:grant)"
           : res.status === 409
             ? // 報告中 (前の試みが処理している) なら、この段の再試行 (30 秒の間隔で 5 回) が待つ
-              " —— 同じ段の報告を capture-ledger が処理中か、段の鍵が違う (flow と capture-ledger の版が揃っているか)"
+              " —— 同じ段の報告を capture-ledger が処理中か、段の鍵が違う (flow と capture-ledger のバージョンが揃っているか)"
             : "";
     throw new Error(
       `POST /api/crawls/${crawl_id}/pages → ${String(res.status)} ${body.slice(0, 300)}${hint}`,

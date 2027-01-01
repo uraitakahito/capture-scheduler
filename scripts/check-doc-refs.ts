@@ -2,7 +2,7 @@
  * docs-site/ の Starlight のドキュメントが嘘をつかないことを確かめる。
  *
  * **`astro build` に守りを預けない。** `.md` で region が欠けたとき、Starlight の docs loader は
- * 例外を捕まえて log に残すだけにする。build が 0 で終わる版や cache の状態があった (cold なら 1 で落ちる —— 版と cache で
+ * 例外を捕まえて log に残すだけにする。build が 0 で終わるバージョンや cache の状態があった (cold なら 1 で落ちる —— バージョンと cache で
  * 変わる)。0 で終わると、ドキュメントは空のコード
  * フェンスのまま出てしまう。
  *
@@ -18,7 +18,7 @@
  *      **両方向** で見る: assets/windmill-ui/ に在るのにどのページからも import され
  *      ない置き去りの PNG も落とす (撮ったが使われない写真は腐る)。shots-manifest.json は
  *      撮影条件の記録なので参照検査から除く。
- *   5. スクショの版 —— shots-manifest.json が絵ごとに持つ windmillVersion が、どれも docker-compose.yml の
+ *   5. スクショのバージョン —— shots-manifest.json が絵ごとに持つ windmillVersion が、どれも docker-compose.yml の
  *      windmill の pin と一致するか。**compose を上げたら撮り直せ** を機械で言う。1 枚だけ撮り直しても、残りの絵は赤いまま。
  *      UI が変わったのに写真が古い、を緑で出荷させない (pnpm run docs:shots が撮る)。
  *   6. doctor と smoke が指す節 —— ✗ に添える URL の anchor が、build 後の HTML の見出しの id に
@@ -145,7 +145,7 @@ if (existsSync(SHOTS_DIR)) {
     }
   }
 
-  // ── 5. スクショの版 == compose の pin ──────────────────────────────
+  // ── 5. スクショのバージョン == compose の pin ──────────────────────────────
   const manifestPath = join(SHOTS_DIR, "shots-manifest.json");
   if (!existsSync(manifestPath)) {
     problems.push("assets/windmill-ui/shots-manifest.json が無い (pnpm run docs:shots で撮ること)");

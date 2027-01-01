@@ -1,5 +1,5 @@
 /**
- * `scripts/check-lock-age.ts` —— Windmill の script の lock に、公開から 72 時間に満たない版が
+ * `scripts/check-lock-age.ts` —— Windmill の script の lock に、公開から 72 時間に満たないバージョンが
  * 無いかの検査 (CAPTURE-515)。registry は差し込みで、通信はしない。
  *
  * 「止める」と「通す」の両方を固める。片方だけだと、常に止める実装も常に通す実装も緑になる。
@@ -59,7 +59,7 @@ const times =
   };
 
 describe("parseLock", () => {
-  it("packages の <名前>@<版> を、scope 付きも含めて取り出す", () => {
+  it("packages の <名前>@<バージョン> を、scope 付きも含めて取り出す", () => {
     const { packages, problems } = parseLock(
       "a.script.lock",
       lockText(`    "windmill-client": ["windmill-client@1.889.1", "", {}, "sha512-x"],
@@ -92,7 +92,7 @@ describe("parseLock", () => {
     ]);
   });
 
-  it("npm の版でない依存 (git など) は、飛ばさずに止める", () => {
+  it("npm のバージョンでない依存 (git など) は、飛ばさずに止める", () => {
     const { packages, problems } = parseLock(
       "a.script.lock",
       lockText(`    "dep": ["dep@github:owner/dep#abc", {}, "owner-dep-abc"],
@@ -100,14 +100,14 @@ describe("parseLock", () => {
     );
     expect(packages).toEqual([]);
     expect(problems).toEqual([
-      expect.stringContaining('"dep" が npm の <名前>@<版> でない'),
-      expect.stringContaining('"other" が npm の <名前>@<版> でない'),
+      expect.stringContaining('"dep" が npm の <名前>@<バージョン> でない'),
+      expect.stringContaining('"other" が npm の <名前>@<バージョン> でない'),
     ]);
   });
 });
 
 describe("judge", () => {
-  it("72 時間を過ぎた版は通す", async () => {
+  it("72 時間を過ぎたバージョンは通す", async () => {
     const result = await judge({
       packages: [pkg("windmill-client", "1.889.1")],
       now: NOW,
@@ -117,7 +117,7 @@ describe("judge", () => {
     expect(result.ok).toEqual([expect.stringContaining("windmill-client@1.889.1")]);
   });
 
-  it("72 時間に満たない版は止める (どの lock に在るかも出す)", async () => {
+  it("72 時間に満たないバージョンは止める (どの lock に在るかも出す)", async () => {
     const result = await judge({
       packages: [
         pkg("windmill-client", "1.895.0", "a.script.lock"),
@@ -147,16 +147,16 @@ describe("judge", () => {
     expect(result.problems).toEqual([expect.stringContaining("b@1.0.0")]);
   });
 
-  it("registry が知らない版は止める", async () => {
+  it("registry が知らないバージョンは止める", async () => {
     const result = await judge({
       packages: [pkg("a", "9.9.9")],
       now: NOW,
       fetchTimes: times({ a: { "1.0.0": ago(500) } }),
     });
-    expect(result.problems).toEqual([expect.stringContaining("time にこの版が無い")]);
+    expect(result.problems).toEqual([expect.stringContaining("time にこのバージョンが無い")]);
   });
 
-  it("registry に聞けなければ止める (分からない版を通さない)", async () => {
+  it("registry に聞けなければ止める (分からないバージョンを通さない)", async () => {
     const result = await judge({
       packages: [pkg("a", "1.0.0")],
       now: NOW,

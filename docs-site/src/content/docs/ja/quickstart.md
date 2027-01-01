@@ -149,7 +149,7 @@ pnpm run windmill:capture-ledger-token   # flow の app client と、コンテ�
 
 capture-ledger の `.dev/idp.env` を読み（既定は `../capture-ledger`。別の場所なら引数に渡すか
 `CAPTURE_LEDGER_DIR` に書く）、`windmill` の app client でトークンを取れることを確かめてから、secret の
-変数 `u/admin/ledger_client` に書く。入れるのは client で、トークンではない。前の版が入れていた長く
+変数 `u/admin/ledger_client` に書く。入れるのは client で、トークンではない。前のバージョンが入れていた長く
 もつトークン `u/admin/waggle_token` は消す。
 
 API の宛先（`u/admin/waggle_api_url`）は、`CAPTURE_LEDGER_API_URL` を書かなければ、Windmill の
@@ -288,7 +288,7 @@ pnpm run smoke --close-running        # 409 のとき、走っている 1 本を
 ```
 
 smoke は capture-ledger v0.43.0 以上を前提にする（最後の段の run と、取れなかったページの理由を
-capture-ledger が返すのは、その版から）。
+capture-ledger が返すのは、そのバージョンから）。
 
 ### 症状から引く
 

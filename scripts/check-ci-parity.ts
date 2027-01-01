@@ -86,7 +86,7 @@ const ONLY_IN_CHECK = {
  */
 export const NOT_IN_PUSH: Record<string, string> = {
   audit: "通信に依る（registry に訊く）",
-  "check:lock-age": "通信に依る（registry に版の公開の時刻を訊く）",
+  "check:lock-age": "通信に依る（registry にバージョンの公開の時刻を訊く）",
 };
 
 interface RosterConfig {

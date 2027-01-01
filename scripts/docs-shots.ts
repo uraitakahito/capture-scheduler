@@ -3,8 +3,8 @@
  *
  * docs-site/src/assets/windmill-ui/ の PNG は全部この script の生成物で、
  * 手で撮った絵は 1 枚も無い。スクリーンショットは UI の書き写しで、
- * **書き写しは腐る** —— だから撮影条件 (viewport と、絵ごとの Windmill の版・時刻) を
- * shots-manifest.json に記録し、check-doc-refs が「どの絵の版も compose の Windmill の
+ * **書き写しは腐る** —— だから撮影条件 (viewport と、絵ごとの Windmill のバージョン・時刻) を
+ * shots-manifest.json に記録し、check-doc-refs が「どの絵のバージョンも compose の Windmill の
  * pin と一致すること」を CI で検める。compose を上げたらこの script を回し直すこと。
  *
  * 前提:
@@ -56,7 +56,7 @@ const WORKSPACE = "crawler";
 const MANIFEST = `${OUT}/shots-manifest.json`;
 const VIEWPORT = { width: 1360, height: 850, deviceScaleFactor: 1 };
 
-/** compose の pin。manifest はここから写す —— 手書きすると版の検査が嘘になる。 */
+/** compose の pin。manifest はここから写す —— 手書きするとバージョンの検査が嘘になる。 */
 const composePin = (): string => {
   const compose = readFileSync(resolve(ROOT, "docker-compose.yml"), "utf8");
   const m = /windmill-labs\/windmill:(\d+\.\d+\.\d+)/.exec(compose);

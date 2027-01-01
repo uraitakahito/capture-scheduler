@@ -40,27 +40,27 @@ push は stale を警告するだけで止まらない。`pnpm run windmill:cli 
 
 script や flow を消したら、`wmill-lock.yaml` のその行も手で消す（消す `wmill` の命令は無い）。消し忘れは `test/wmill-lock.test.ts` が鍵の名前を挙げて知らせる。
 
-### lock を作り直したら、版の公開の時刻を見る
+### lock を作り直したら、バージョンの公開の時刻を見る
 
-この repo の依存は、公開から 72 時間を過ぎた版だけを使う。`package.json` の依存は、`pnpm-workspace.yaml` の
-`minimumReleaseAge`（4320 分）で pnpm が守らせる（満たない版は install が止まる）。script の import は版を書かないので、
+この repo の依存は、公開から 72 時間を過ぎたバージョンだけを使う。`package.json` の依存は、`pnpm-workspace.yaml` の
+`minimumReleaseAge`（4320 分）で pnpm が守らせる（満たないバージョンは install が止まる）。script の import はバージョンを書かないので、
 `.script.lock` は依存を `latest` で求め、`windmill:metadata` は Windmill の server に**その時の最新**を
-引かせる —— 72 時間に満たない版が黙って入りうる。この lock は手元の pnpm の install を通らないので、pnpm の
+引かせる —— 72 時間に満たないバージョンが黙って入りうる。この lock は手元の pnpm の install を通らないので、pnpm の
 設定では守れない（CAPTURE-507 では、作り直すと公開から数時間の windmill-client 1.895.0 が入る所だった）。
 作り直したら、commit の前に次を見る。CI の audit の job も同じ検査（1）を PR・main への push・毎日流すので、
 飛ばしても PR の CI が落ちて気づける（CAPTURE-515）。main は保護していないので、merge の前に CI が緑なのを見る。
 
-1. lock に載る版を、公開の時刻で見る。`windmill/f` の下の lock をみな読み、版ごとに npm の registry に公開の
-   時刻を聞いて、72 時間に満たない版があれば名前・版・載っている lock を挙げて落ちる（registry に聞くので通信が要る。
-   届かなければ、分からない版を通さずに落ちる）:
+1. lock に載るバージョンを、公開の時刻で見る。`windmill/f` の下の lock を全て読み、バージョンごとに npm の registry に公開の
+   時刻を聞いて、72 時間に満たないバージョンがあれば名前・バージョン・載っている lock を挙げて落ちる（registry に聞くので通信が要る。
+   届かなければ、分からないバージョンを通さずに落ちる）:
 
    ```sh
    pnpm run check:lock-age
    ```
 
-   若い版を入れた PR は、公開から 72 時間が過ぎてから CI を流し直せば通る。
+   若いバージョンを入れた PR は、公開から 72 時間が過ぎてから CI を流し直せば通る。
 
-2. 72 時間に満たない版が出たら、戻す。版が動いた行は、次で lock の file の見出し（`+++ b/…`）の下に出る。
+2. 72 時間に満たないバージョンが出たら、戻す。バージョンが動いた行は、次で lock の file の見出し（`+++ b/…`）の下に出る。
    `git add -N` で新しい script の lock（未追跡）も差に入れ、`HEAD` と比べるので先に `git add` した変更も出る:
 
    ```sh
@@ -69,26 +69,26 @@ script や flow を消したら、`wmill-lock.yaml` のその行も手で消す�
    ```
 
    script の import を変えていない（`main` の引数を変えただけの）lock は、
-   `git restore --staged --worktree <その .script.lock>` で file ごと戻す（版が連れてきた依存の行も一度に戻る）。
-   import を変えた lock は、その行を `-` の行（前の版と integrity）に手で書き戻す。前の行が無い（新しく
-   入った依存）なら、`pnpm view <名前> time --json` から 72 時間を過ぎた中で最も新しい版を選び、
-   `pnpm view <名前>@<版> dist.integrity` の値で行を書く。手で書いたときは、`+` か `-` だけの行（版が連れてきた・外した依存）も、書き戻した版に合うように直す。
+   `git restore --staged --worktree <その .script.lock>` で file ごと戻す（バージョンが連れてきた依存の行も一度に戻る）。
+   import を変えた lock は、その行を `-` の行（前のバージョンと integrity）に手で書き戻す。前の行が無い（新しく
+   入った依存）なら、`pnpm view <名前> time --json` から 72 時間を過ぎた中で最も新しいバージョンを選び、
+   `pnpm view <名前>@<バージョン> dist.integrity` の値で行を書く。手で書いたときは、`+` か `-` だけの行（バージョンが連れてきた・外した依存）も、書き戻したバージョンに合うように直す。
    lock の書き替えは `wmill-lock.yaml` の hash に入らない（hash は依存の宣言・本文・yaml だけを見る）ので、
    書き替えても stale にはならない。戻したら、1 をもう 1 度流す。
 
-3. 同じ依存の版が script の間で揃っているかを見る（揃っていないと、配った script ごとに client の版が違う）:
+3. 同じ依存のバージョンが script の間で揃っているかを見る（揃っていないと、配った script ごとに client のバージョンが違う）:
 
    ```sh
    grep -ho '"[^"]*@[0-9][^"]*"' windmill/f/*/*.script.lock | sort | uniq -c
    ```
 
-   引数を変えなかった script の生成物を commit に入れないとき（上の段落）も、ここで版を揃える。
+   引数を変えなかった script の生成物を commit に入れないとき（上の段落）も、ここでバージョンを揃える。
 
 ## スクリーンショットを撮り直す
 
 [管理画面](/windmill-ui/) の PNG は `scripts/docs-shots.ts` の生成物。手で撮った絵は
 無い。UI が変わったら（＝ `docker-compose.yml` の Windmill の pin を上げたら）撮り直す。
-`shots-manifest.json` は、絵ごとに、撮った時の Windmill の版を持つ。1 枚でも compose の pin と
+`shots-manifest.json` は、絵ごとに、撮った時の Windmill のバージョンを持つ。1 枚でも compose の pin と
 食い違っていたら `check-doc-refs` が落とすので、忘れても CI が止める。
 
 ```sh

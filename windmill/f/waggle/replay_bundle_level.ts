@@ -2,13 +2,13 @@
  * クロールの合本を、この段で記録に載ったぶんまで含めて書き直すよう capture-ledger に頼む (CAPTURE-57)。
  *
  * 合本は、そのクロールの WACZ を全部並べた `replay.json` と、そのページの行の `pages.json` の組。capture-ledger が
- * 保管庫の `org/<組織>/crawls/<クロール>/r<版>/` に書き、replayweb-player と capture-player はそれを 1 つのアーカイブとして開く —— どの WACZ の
- * ページへもリンクで行ける。版は書くたびに capture-ledger が払い出し、書いた版は書き換えない。
+ * 保管庫の `org/<組織>/crawls/<クロール>/r<バージョン>/` に書き、replayweb-player と capture-player はそれを 1 つのアーカイブとして開く —— どの WACZ の
+ * ページへもリンクで行ける。バージョンは書くたびに capture-ledger が払い出し、書いたバージョンは書き換えない。
  *
  * ## ここに判断は無い
  *
  * 渡すのは `crawl_id` と段の深さ (`depth`) だけ。**どの WACZ を入れるかは capture-ledger が知っている**
- * (`archives.crawl_id`)。深さは `replay.json` に記録されるだけで、版ではない。
+ * (`archives.crawl_id`)。深さは `replay.json` に記録されるだけで、バージョンではない。
  *
  * ## capture-ledger が 200 で返す失敗では投げない
  *
@@ -38,7 +38,7 @@ import * as wmill from "windmill-client";
  * 変数に入れて使い回さず、段ごとに取る。設定は変数 `u/admin/ledger_client` (secret・JSON) から読む
  * —— 入れるのは capture-scheduler の `pnpm run windmill:capture-ledger-token`。
  *
- * Windmill の relative import で 1 本にまとめないのは、この版の Windmill で効くかを確かめていないから。
+ * Windmill の relative import で 1 本にまとめないのは、このバージョンの Windmill で効くかを確かめていないから。
  */
 const ledgerToken = async (): Promise<string> => {
   const raw = await wmill.getVariable("u/admin/ledger_client");
@@ -72,7 +72,7 @@ const ledgerToken = async (): Promise<string> => {
 
 /** capture-ledger の答えそのもの (`POST /api/crawls/:id/replay-bundle` の 200)。 */
 export interface ReplayBundleOutcome {
-  /** 書いた (書こうとした) 版。入れる WACZ が無く、書かなかったときは null。 */
+  /** 書いた (書こうとした) バージョン。入れる WACZ が無く、書かなかったときは null。 */
   rev: number | null;
   /** `pages.json` の行の数。 */
   pages: number;

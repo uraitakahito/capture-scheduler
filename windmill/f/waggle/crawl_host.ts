@@ -465,7 +465,7 @@ const captureOnAny = async (
  * Capture script 1 本を、BrowserHive の `Script` の形にする。
  *
  * **`version` は送らない。** あちらは `id` / `source` / `sha256` / `options` しか
- * 持たない —— 版は capture-ledger の言葉で、走る側には関係が無い。どの版が走ったかは
+ * 持たない —— バージョンは capture-ledger の言葉で、走る側には関係が無い。どのバージョンが走ったかは
  * `crawls.capture_scripts` とサーバのログが答える。
  *
  * `options` は空のときに送らない。model では任意の document で、`{}` を送ることと省くことは、
@@ -531,7 +531,7 @@ export const given = <T>(value: T | null | undefined): T | undefined =>
 export const askedUserAgent = (value: string | null | undefined): string => {
   if (value === null || value === undefined) {
     throw new Error(
-      "user_agent が届いていない (flow.yaml の input_transforms と capture-ledger の版を確かめる)",
+      "user_agent が届いていない (flow.yaml の input_transforms と capture-ledger のバージョンを確かめる)",
     );
   }
   return value;
@@ -544,7 +544,7 @@ export const askedUserAgent = (value: string | null | undefined): string => {
 export const askedRecordRandom = (value: boolean | null | undefined): boolean => {
   if (typeof value !== "boolean") {
     throw new Error(
-      "record_random が届いていない (flow.yaml の input_transforms と capture-ledger の版を確かめる)",
+      "record_random が届いていない (flow.yaml の input_transforms と capture-ledger のバージョンを確かめる)",
     );
   }
   return value;

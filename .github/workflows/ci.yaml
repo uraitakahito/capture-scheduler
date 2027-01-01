@@ -15,7 +15,7 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          # 版は .nvmrc 1 か所。docs.yaml と site.yaml も同じものを読む ——
+          # バージョンは .nvmrc 1 か所。docs.yaml と site.yaml も同じものを読む ——
           # 直書きすると写しが増え、育つのは片方だけになる。
           node-version-file: .nvmrc
           cache: pnpm

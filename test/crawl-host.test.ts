@@ -690,9 +690,9 @@ describe("ページで走らせる capture scripts", () => {
     expect(req.behaviors?.map((i) => i["id"])).toEqual(["b", "a", "c"]);
   });
 
-  it("version は送らない —— 版は capture-ledger の言葉", async () => {
+  it("version は送らない —— バージョンは capture-ledger の言葉", async () => {
     // BrowserHive の `Script` は id / source / sha256 / options しか持たない。
-    // どの版が走ったかは `crawls.capture_scripts` とサーバのログが答える。
+    // どのバージョンが走ったかは `crawls.capture_scripts` とサーバのログが答える。
     const req = await sendWith([script("autoscroll", "behavior")]);
     expect(req.behaviors?.[0]).toEqual({
       id: "autoscroll",

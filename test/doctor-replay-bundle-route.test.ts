@@ -38,7 +38,7 @@ describe("readReplayBundleRoute", () => {
     });
     expect(verdict.ok).toBe(false);
     expect(need(verdict)).toContain("400");
-    expect(need(verdict)).toContain("版の組");
+    expect(need(verdict)).toContain("バージョンの組");
   });
 
   it("名乗っていないのに 200 なら ✗（名乗りを見ない capture-ledger）", () => {

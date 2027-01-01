@@ -71,7 +71,7 @@ export interface HiddenScript {
 
 export interface Compiled {
   scripts: CrawlScript[];
-  /** 何で変換したか (typescript の版)。`report_level` が capture-ledger に運ぶ */
+  /** 何で変換したか (typescript のバージョン)。`report_level` が capture-ledger に運ぶ */
   typescript: string;
   /** 何に向けて変換したか (受け皿の型の capture-scripts の tag)。同じく capture-ledger に運ぶ */
   hostTypes: string;

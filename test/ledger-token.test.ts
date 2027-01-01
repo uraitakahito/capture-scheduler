@@ -5,7 +5,7 @@ import { LEDGER_CLIENT, LEDGER_CLIENT_VAR, TOKEN } from "./helpers/ledger-token.
 /**
  * flow の段が capture-ledger に名乗るトークンの取り方 (`ledgerToken`)。
  *
- * Windmill の relative import で 1 本にまとめず、名乗る段に同じ関数を写してある (この版の
+ * Windmill の relative import で 1 本にまとめず、名乗る段に同じ関数を写してある (このバージョンの
  * Windmill で効くかを確かめていないため)。写しが 1 本だけ古くなると、その段だけが別の取り方で
  * 名乗る —— だから写しが同じであることを、ここで見る。
  */

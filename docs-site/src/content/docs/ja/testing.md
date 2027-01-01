@@ -96,13 +96,13 @@ robots.txt がページと同じ字で届くことも見る。
    （`POST /api/crawls/:id/index` の `pending` が 0）。succeeded を待つだけでなく run の
    終わりを待つ —— capture-ledger は段の報告の時点でクロールを succeeded にし、flow の合本の段と索引の段はその後に
    走る。検索をクロールで絞るのは、検索が上の 50 件しか返さず、回を重ねると同じページの文書が 50 を超えて、絞らない
-   検索では新しい回に届かなくなるため。`crawlId` の絞りを持つ capture-ledger が要る（CAPTURE-514。古い版は 400 で断る）。
+   検索では新しい回に届かなくなるため。`crawlId` の絞りを持つ capture-ledger が要る（CAPTURE-514。古いバージョンは 400 で断る）。
    検索は `POST …/index` より先に引く —— あちらは載せ残しを載せもするので、後に引くと flow の索引の段が載せた物を
    見たことにならない。当たりを `GET /api/archives` の一覧と比べず `capturedAt` で判じるのは、見てよいかの権限が
    5 秒ごとに OpenFGA へ書かれ、先に引いた一覧には、後の検索で見える物が欠けうるため。絞りが効いたことを見分けられる
    のは、索引に前の回の「hub」の文書が在る時だけで、作り直したばかりの索引では、絞りが無くても通る
-4. capture-ledger がこのクロールの合本を指していること（`GET /api/crawls/:id` の `replayBundle`）。`error` が無く、版が
-   1 以上で、鍵が `org/acme/crawls/<クロール>/r<版>/replay.json`、ページの行がこのクロールのアーカイブの数以上。
+4. capture-ledger がこのクロールの合本を指していること（`GET /api/crawls/:id` の `replayBundle`）。`error` が無く、バージョンが
+   1 以上で、鍵が `org/acme/crawls/<クロール>/r<バージョン>/replay.json`、ページの行がこのクロールのアーカイブの数以上。
    run が緑でもこれは言えない —— 合本の段は、capture-ledger が 200 で返す失敗では投げない（その失敗 1 つでクロールを
    止めないため）
 5. capture-ledger が受け取り先（成果物を PUT する先）を出していれば（トークン無しの `PUT /api/sink/…` が 404 でなく
@@ -164,7 +164,7 @@ e2e のほうは web-fixtures が禁じられたページを受け取ったこ�
   `page.evaluate` の同期の間は CDP が eval を許し、CSP に当たらないから。
 - **BrowserHive が Zod を読む capture script の終わりを待つ。** `await` で 1.5 秒待つ capture script の後で、ページのログの
   `script … finished after N ms` の N が 1,500 以上。関数で包んだ JS は完了値が Promise でなくなり、数 ms で終わった形になる。
-- **走った JS が記録に残る。** BrowserHive WACZ の `behaviors/custom.jsonl` の `source` に `// zod <版> (MIT)` が在り、
+- **走った JS が記録に残る。** BrowserHive WACZ の `behaviors/custom.jsonl` の `source` に `// zod <バージョン> (MIT)` が在り、
   `import` は無い。
 - **形が合わないときは成功のまま、項目が残る。** `safeParse` と `__bh.log.error` の capture script で、クロールは succeeded、
   ページのログの error の行に項目の名前が在る。

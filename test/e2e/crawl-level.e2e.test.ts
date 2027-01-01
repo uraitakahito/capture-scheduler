@@ -14,7 +14,7 @@ import { SUBJECT as STACK_SUBJECT, mintToken, startKey } from "./helpers/stack.j
  * この試験の目的は **capture-ledger が実際に送る引数**を通すことで、capture-ledger が送るのは
  * `crawl_id` / `depth` / `level_key` / `frontier` / `per_host_delay_ms` / `host_parallelism` /
  * `capture_formats` / `signing` / `scripts` / `variables` / `secrets` / `secret_archive` / `user_agent` /
- * `record_random` と、受け取り先を出している配備では `artifact_sink`、robots.txt の例外を知る版では `robots_exemptions`。
+ * `record_random` と、受け取り先を出している配備では `artifact_sink`、robots.txt の例外を知るバージョンでは `robots_exemptions`。
  * `respect_robots` は**送られない**。
  *
  * ## なぜ単体では代わりにならないか
@@ -328,8 +328,8 @@ describe("クロールが flow を通って索引まで終わる", () => {
     // ── ③ 合本が書かれたか ──────────────────────────────────────────
     // **run が緑でも、合本が書けたとは限らない。** 合本の段は capture-ledger が 200 で返す失敗 (保管庫に書けない・
     // 検められない WACZ・入れる WACZ が無い) では投げない (クロールを止めないため) ので、② の run の成功は
-    // その証拠にならない。capture-ledger が指す合本を見る。段ごとに版が増え、capture-ledger が指すのは書き終えたいちばん
-    // 大きい版 —— 最後の段の run を待った後なので、この回のアーカイブを全部含む版を指している。
+    // その証拠にならない。capture-ledger が指す合本を見る。段ごとにバージョンが増え、capture-ledger が指すのは書き終えたいちばん
+    // 大きいバージョン —— 最後の段の run を待った後なので、この回のアーカイブを全部含むバージョンを指している。
     const detail = await json(await fetch(`${WAGGLE}/api/crawls/${crawlId}`, { headers: auth() }));
     const replayBundle = detail["replayBundle"] as
       | { key: unknown; rev: unknown; pages: unknown; error: unknown }
@@ -346,10 +346,10 @@ describe("クロールが flow を通って索引まで終わる", () => {
     ).toBeNull();
     expect(
       Number.isInteger(replayBundle?.rev),
-      `版が整数でない: ${String(replayBundle?.rev)}`,
+      `バージョンが整数でない: ${String(replayBundle?.rev)}`,
     ).toBe(true);
     expect(Number(replayBundle?.rev)).toBeGreaterThanOrEqual(1);
-    // 置き場は版ごとに書いたら変えない。鍵が持ち主 (組織) とクロールと版を言う
+    // 置き場はバージョンごとに書いたら変えない。鍵が持ち主 (組織) とクロールとバージョンを言う
     expect(replayBundle?.key).toBe(
       `org/acme/crawls/${crawlId}/r${String(replayBundle?.rev)}/replay.json`,
     );
@@ -411,7 +411,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
    * capture-ledger は「記録したこと」しか言わない。
    *
    * autofetch は capture-scripts v0.5.0 から既定に入らない（カタログの `default: false`。capture-ledger v0.64.0 は
-   * 全部の版を無効にして持つ）ので、名指して頼む。名指せば、capture-ledger は最新版を配る。
+   * 全てのバージョンを無効にして持つ）ので、名指して頼む。名指せば、capture-ledger は最新バージョンを配る。
    */
   it("登録した capture scripts が、ページの中で走る", async () => {
     await fetch(`${FIXTURES_HOST}/__reset`, { method: "POST" });
@@ -499,7 +499,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
    * 誰も要求しない。これが無いと、上の試験の hero-2x.svg が本当に autofetch の仕業かを、走らなかった
    * ときの姿と比べて言えない。
    *
-   * compile の段が空を断る版 (v0.2.0 まで) では、capture-ledger の error に "[compile] compile 400 …" が残って
+   * compile の段が空を断るバージョン (v0.2.0 まで) では、capture-ledger の error に "[compile] compile 400 …" が残って
    * state で落ちる。その文面をそのまま失敗の理由にする。
    */
   it("Capture scripts を空にしたクロールは、何も走らせずに成功する", async () => {
@@ -542,7 +542,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
   /**
    * **`scripts` を省いたクロールに、autofetch は入らない。**
    *
-   * 上の 2 本のもう 1 つの対照。autofetch は capture-scripts v0.5.0 から既定に入らず、capture-ledger は全部の版を
+   * 上の 2 本のもう 1 つの対照。autofetch は capture-scripts v0.5.0 から既定に入らず、capture-ledger は全てのバージョンを
    * 無効にして持つ。だから何も名指さないクロールは走らせない。
    * capture-ledger が固定した顔ぶれと、相手のリクエストログの両方で見る: 顔ぶれに居なくても、ページの中で
    * 走っていれば hero-2x.svg が届く。
@@ -635,7 +635,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
 
   /**
    * **このクロール専用の script は、登録済みの capture scripts と同じ道でページの中まで届く。** capture-ledger は capture scripts として登録せずに行の写しを作り
-   * (`inline-<name>`・版 1)、flow は区別せずに変換して BrowserHive へ渡す。並びは頼んだとおり。
+   * (`inline-<name>`・バージョン 1)、flow は区別せずに変換して BrowserHive へ渡す。並びは頼んだとおり。
    */
   it("このクロール専用の script と登録済みの capture scripts を並べると、頼んだ順に写り、どちらもページの中で走る", async () => {
     await resetFixtures();
@@ -693,7 +693,7 @@ describe("クロールが flow を通って索引まで終わる", () => {
 
   /**
    * **同じ TS を、遷移の前で頼み直す。** 2 本とも同じ source なので、2 本目は ts-compile-service の
-   * cache に当たる。cache が答えごと覚えていた版 (v0.2.2 まで) は 1 本目の phase (behavior) を返し、
+   * cache に当たる。cache が答えごと覚えていたバージョン (v0.2.2 まで) は 1 本目の phase (behavior) を返し、
    * crawl_host は読み込みの後で走らせる —— どこにも誤りが出ないまま、印は complete になる。
    *
    * 印の token は 2 本で 1 つにする。変えると source が変わって cache に当たらず、この試験は何も
