@@ -1,5 +1,5 @@
 /**
- * クロールの語を、旧い言い方で書いていないかを見張る。規則は下の RULES の 16 個。
+ * クロールの語を、旧い言い方で書いていないかを見張る。規則は下の RULES の 17 個。
  *
  * ## なぜ要るのか
  *
@@ -52,6 +52,10 @@
  * - **page は「ページ」と書く。** 2026-12 に（Jira CAPTURE-155）、「頁」（page を 1 字で写した語）からそろえた
  *   （docs・Windmill の説明と run のログ・smoke の出力・試験の名前とコメント。Web Capture の全 repo で
  *   そろえると決めた）。同じ docs の中に「ページ」と「頁」が混ざっていた。この repo に「頁」を含む別の語は無いので、全部見る
+ * - **version を指す「版」は「バージョン」と書く。** 2027-01 に（Jira CAPTURE-620）、Web Capture の repo 一式でそろえた
+ *   （docs・コメント・Windmill の説明と run の出力・試験）。「版」1 字では、version のほかに言語（英語版）・種類（クラウド版・Web 版）・
+ *   刊の意味にも読め、どれを指すかが読み手に分からなかった。言語・種類・刊の「版」と安定版はそのまま書く。
+ *   capture-ledger・capture-workbench・browserhive も同じ通す字で見張っている
  *
  * 書き手（人と Claude）は長くこの形で書いてきたので、見張らなければ戻ってくる。
  *
@@ -81,6 +85,8 @@
  *   残した物を「乱数の記録」と替えた。「控える」はふつう「やめておく」と読まれ、乱数を使わない設定に見えた。「控えめ」の
  *   ような別の意味は見ない（capture-workbench・capture-ledger・browserhive も見張っている）
  * - 「頁」: 全部
+ * - 「版」: 通す字（NOT_VERSION）を外した残りの全て。docs-site/src/plugins/mdast-code-region.ts の「版はここへ移した」
+ *   だけは外す（前の行の「remark(unified)」に続く、作りの違いの「版」。行が分かれるので行ごとの検査では止まる）
  *
  * ## 見ないもの
  *
@@ -151,7 +157,16 @@ const OLD_RANDOM =
 const OLD_CAPTURE_SCRIPTS =
   /登録済みのスクリプト|サイト用のスクリプト|name: "スクリプト"|pnpm run scripts(?![\w:-])|(?<![\w/])\/api\/scripts(?![\w-])/u;
 
-const RULES: { find: (line: string) => boolean; say: string }[] = [
+/**
+ * version でない「版」の通す字（CAPTURE-620。capture-ledger・capture-workbench・browserhive と同じ字）。英字で始まる
+ * 語の後の「版」（Web 版・S3 版）は通し、数字の後（1.2.0 版）と閉じ括弧の後は通さない。足すときは 4 repo で同じ字にする。
+ */
+const NOT_VERSION =
+  /出版|図版|英語版|日本語版|クラウド版|ベータ版|安定版|最終版|完成版|オープンソース版|環境変数版|コンテナ版|収集版|[A-Za-z][A-Za-z0-9-]*\s?版/gu;
+/** file と字の組で外す「版」（上の「何を見るか」）。 */
+const MDAST_REGION = "docs-site/src/plugins/mdast-code-region.ts";
+
+const RULES: { find: (line: string, file: string) => boolean; say: string }[] = [
   {
     find: (line) => line.replace(ALLOWED, "").includes("種"),
     say: "「種」が残っています。クロールの seed は「起点」と書きます（本で数えるなら「起点の URL が N 本」、種類の意味なら「こうした」など）。",
@@ -227,6 +242,12 @@ const RULES: { find: (line: string) => boolean; say: string }[] = [
     find: (line) => line.includes("頁"),
     say: "「頁」が残っています。page は「ページ」と書きます（ページの行・ページの JS・robots.txt が断ったページ。CAPTURE-155）。",
   },
+  {
+    find: (line, file) =>
+      !(file === MDAST_REGION && line.includes("版はここへ移した")) &&
+      line.replace(NOT_VERSION, "").includes("版"),
+    say: "version を指す「版」は「バージョン」と書く（CAPTURE-620）。言語・種類・刊・安定版の「版」は通す字に無ければ Tech Lead に頼む",
+  },
 ];
 
 // 追跡している物と、まだ add していない新しい物（`repo-files.ts`）。
@@ -243,7 +264,7 @@ for (const file of files) {
   if (text.includes("\0")) continue; // 画像などの binary
   text.split("\n").forEach((line, i) => {
     RULES.forEach((rule, r) => {
-      if (rule.find(line)) hits[r].push(`${file}:${i + 1}: ${line.trim()}`);
+      if (rule.find(line, file)) hits[r].push(`${file}:${i + 1}: ${line.trim()}`);
     });
   });
 }
