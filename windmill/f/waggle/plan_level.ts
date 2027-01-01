@@ -73,7 +73,7 @@ import * as wmill from "windmill-client";
  * 変数に入れて使い回さず、段ごとに取る。設定は変数 `u/admin/ledger_client` (secret・JSON) から読む
  * —— 入れるのは capture-scheduler の `pnpm run windmill:capture-ledger-token`。
  *
- * Windmill の relative import で 1 本にまとめないのは、この版の Windmill で効くかを確かめていないから。
+ * Windmill の relative import で 1 本にまとめないのは、このバージョンの Windmill で効くかを確かめていないから。
  */
 const ledgerToken = async (): Promise<string> => {
   const raw = await wmill.getVariable("u/admin/ledger_client");
@@ -400,7 +400,7 @@ const askIdentity = async (target: string, caPem: string): Promise<EndpointIdent
  * 受けるので (`crawl_host` は busy か届かない時だけ次へ進む)、黙って外すと、新しいエンドポイントの字で読んだ robots.txt と、
  * 古い browser の字で撮るページが食い違う。
  *
- * 繋がったエンドポイントどうしで字が割れるのは、Chromium の版を 1 台ずつ替えた時。全部の Chromium の版を揃えれば戻る。
+ * 繋がったエンドポイントどうしで字が割れるのは、Chromium のバージョンを 1 台ずつ替えた時。全ての Chromium のバージョンを揃えれば戻る。
  */
 export const decideBrowserDefault = (answers: EndpointIdentity[]): string => {
   const stale = answers.filter((a) => a.stale === true);
@@ -422,7 +422,7 @@ export const decideBrowserDefault = (answers: EndpointIdentity[]): string => {
   const agents = new Set(pool.map((a) => a.userAgent));
   if (agents.size > 1) {
     throw new Error(
-      "エンドポイントで名乗りが違う (robots.txt を撮る時と同じ名乗りで読めない。全部の Chromium の版を揃える): " +
+      "エンドポイントで名乗りが違う (robots.txt を撮る時と同じ名乗りで読めない。全ての Chromium のバージョンを揃える): " +
         pool.map((a) => `${a.target} ${a.userAgent ?? ""}`).join("; "),
     );
   }
@@ -601,7 +601,7 @@ const userAgentProblem = (userAgent: string): string | undefined => {
   ) {
     return "userAgent に browser かほかのクローラの名が在る";
   }
-  const form = "userAgent が BrowserHive/<版> (と、任意の (+https://…)) の形ではない";
+  const form = "userAgent が BrowserHive/<バージョン> (と、任意の (+https://…)) の形ではない";
   const url = USER_AGENT_FORM.exec(userAgent)?.[1];
   if (!USER_AGENT_FORM.test(userAgent)) return form;
   if (url !== undefined && !URL.canParse(url)) return form;
@@ -797,7 +797,7 @@ export async function main(
     // 投げる (`askedUserAgent`)。読む名乗りを決められないので、ここで落とす (Bun の名乗りで読まない)。
     if (userAgent === null) {
       throw new Error(
-        "user_agent が届いていない (flow.yaml の input_transforms と capture-ledger の版を確かめる)",
+        "user_agent が届いていない (flow.yaml の input_transforms と capture-ledger のバージョンを確かめる)",
       );
     }
     return { host, list, exemptions, userAgent };

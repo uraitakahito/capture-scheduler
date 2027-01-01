@@ -65,13 +65,13 @@ export const splitByRuns = (
 
 export interface Manifest {
   viewport: { width: number; height: number; deviceScaleFactor: number };
-  /** 絵ごとの、撮った時の Windmill の版と時刻。 */
+  /** 絵ごとの、撮った時の Windmill のバージョンと時刻。 */
   shots: Record<string, { windmillVersion: string; takenAt: string }>;
 }
 
 /**
- * 撮った絵の行だけを書き換える。**撮らなかった絵の行は、前のまま残す** —— 版を 1 つの欄で持つと、1 枚だけ
- * 撮り直した時に、古い版のままの絵まで新しい版で撮ったことになり、check-doc-refs が緑になる。
+ * 撮った絵の行だけを書き換える。**撮らなかった絵の行は、前のまま残す** —— バージョンを 1 つの欄で持つと、1 枚だけ
+ * 撮り直した時に、古いバージョンのままの絵まで新しいバージョンで撮ったことになり、check-doc-refs が緑になる。
  */
 export const updateManifest = (
   before: Manifest | undefined,

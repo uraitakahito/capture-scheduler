@@ -6,7 +6,7 @@ import { main } from "../windmill/f/waggle/replay_bundle_level.js";
  * 合本の段 (CAPTURE-57)。**判断はゼロで、渡すのは crawl_id と段の深さだけ** —— 押さえるのはその形と、
  * 答えの読み分け。
  *
- * どの WACZ を入れるかは capture-ledger が知っている (`archives.crawl_id`)。版も capture-ledger が払い出す。
+ * どの WACZ を入れるかは capture-ledger が知っている (`archives.crawl_id`)。バージョンも capture-ledger が払い出す。
  *
  * 索引の段と違い、**capture-ledger が 200 で返す失敗では投げない** —— 合本は作り直せる派生物で、投げると後ろの索引の段が
  * 飛び、failure_module がクロールを failed で締める。投げるのは 200 で答えなかったときと、答えの形が違うときだけ。
@@ -83,7 +83,7 @@ describe("capture-ledger への頼み方", () => {
     expect(headers["authorization"]).toBe("Bearer tok");
   });
 
-  it("書けた答えをそのまま返し、版と数を 1 行のログに書く", async () => {
+  it("書けた答えをそのまま返し、バージョンと数を 1 行のログに書く", async () => {
     responding(200, WROTE);
     const log = quietLog();
 
@@ -123,7 +123,7 @@ describe("capture-ledger が 200 で返す失敗では投げない（クロー�
   });
 
   it("入れる WACZ がまだ無く書かなかった（rev が null）なら投げない", async () => {
-    // 入れる WACZ が 1 本も無い (撮れたページの無い段・検められなかった WACZ しか無い段)。払い出した版は欠番になる
+    // 入れる WACZ が 1 本も無い (撮れたページの無い段・検められなかった WACZ しか無い段)。払い出したバージョンは欠番になる
     const answer = { rev: null, pages: 0, members: 0, skipped: 0, failed: 1, error: null };
     responding(200, answer);
     const log = quietLog();
@@ -174,7 +174,7 @@ describe("200 で答えなかったら段を落とす", () => {
     await expect(main("c-1", 0)).rejects.toThrow(/答えの形が違う/);
   });
 
-  it("答えの形が違う（版が 0・error が文字列でない）なら投げる", async () => {
+  it("答えの形が違う（バージョンが 0・error が文字列でない）なら投げる", async () => {
     responding(200, { ...WROTE, rev: 0 });
     await expect(main("c-1", 0)).rejects.toThrow(/答えの形が違う/);
     responding(200, { ...WROTE, error: { message: "x" } });

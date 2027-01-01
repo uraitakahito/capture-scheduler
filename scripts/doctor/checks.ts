@@ -604,7 +604,7 @@ export const CHECKS: readonly (Check & { e2eOnly?: true })[] = [
     section: SECTIONS.bringUp,
     where: `POST ${API}/api/crawls/<uuid>/replay-bundle ${REPLAY_BUNDLE_PROBE_BODY} (名乗らずに 401 なら在る)`,
     // flow の合本の段が叩くエンドポイント。無い (古い capture-ledger) と、どのクロールも合本の段で落ちる。
-    // 名乗らずに叩くので、capture-ledger は版を払い出さず、何も書かない (読み分けは `replay-bundle-route.ts`)。
+    // 名乗らずに叩くので、capture-ledger はバージョンを払い出さず、何も書かない (読み分けは `replay-bundle-route.ts`)。
     // 親は crawl route —— capture-ledger はクロールのエンドポイント (webhook の 2 行) を出すときだけ合本のエンドポイントも出すので、webhook が
     // 無いと両方 404 になる。親にしておけば、直すもの 1 つに ✗ も 1 本。
     needs: ["crawl route"],

@@ -2,7 +2,7 @@
  * smoke が、撮った 1 本が **合本に入り、replayweb-player から読める** ところまでを読む (CAPTURE-57)。
  *
  * flow は段の報告の後に合本の段 (`replay_bundle_level.ts`) を走らせ、capture-ledger がクロールの合本 (`replay.json` と
- * `pages.json` の組) を保管庫の `org/<組織>/crawls/<クロール>/r<版>/` に書く。合本の段は、capture-ledger が 200 で返す失敗
+ * `pages.json` の組) を保管庫の `org/<組織>/crawls/<クロール>/r<バージョン>/` に書く。合本の段は、capture-ledger が 200 で返す失敗
  * (保管庫に書けない・検められない WACZ・入れる WACZ が無い) では投げない (クロールを止めないため) ので、**run が
  * 緑でも、合本が書けたとは限らない** —— smoke は合本の段の答えを読み、capture-ledger が指す合本の `replay.json` を replayweb-player の
  * `/wacz/<鍵>` から読んで、この回の archive が `resources` に入っているかまで照らす。
@@ -55,11 +55,11 @@ export const readReplayBundleOutcome = (job: unknown): ReplayBundleOutcome | und
   return { rev, pages, members, skipped, failed, error };
 };
 
-/** 合本を作り直す手 (capture-ledger の道具。エンドポイントと同じ関数で、新しい版を書く)。 */
+/** 合本を作り直す手 (capture-ledger の道具。エンドポイントと同じ関数で、新しいバージョンを書く)。 */
 const rebuild = (crawlId: string): string =>
   `cd ../capture-ledger && pnpm run replay-bundle:rebuild --crawl ${crawlId}`;
 
-/** 合本の段の答えが、smoke を止めるか。止めなければ undefined (書けた版がある)。 */
+/** 合本の段の答えが、smoke を止めるか。止めなければ undefined (書けたバージョンがある)。 */
 export const readReplayBundleStep = (
   outcome: ReplayBundleOutcome | undefined,
   crawlId: string,
@@ -104,7 +104,7 @@ export const readReplayBundleFailure = (message: string): string | undefined => 
   }
   if (/\/replay-bundle → 400\b/.test(message)) {
     return (
-      "capture-ledger が合本の段の本文を断った —— capture-ledger と capture-scheduler の版の組が合っていない " +
+      "capture-ledger が合本の段の本文を断った —— capture-ledger と capture-scheduler のバージョンの組が合っていない " +
       "(pnpm run doctor の replay-bundle route)"
     );
   }
@@ -113,14 +113,14 @@ export const readReplayBundleFailure = (message: string): string | undefined => 
 
 /** capture-ledger が指す合本 (`GET /api/crawls/:id` の `replayBundle`)。smoke が使う所だけ。 */
 export interface LedgerReplayBundle {
-  /** 保管庫の `replay.json` の鍵 (`org/<組織>/crawls/<クロール>/r<版>/replay.json`)。 */
+  /** 保管庫の `replay.json` の鍵 (`org/<組織>/crawls/<クロール>/r<バージョン>/replay.json`)。 */
   key: string;
   rev: number;
 }
 
 /**
  * `GET /api/crawls/:id` の本文から、capture-ledger が指す合本を読む。合本の段が r`wrote` を書いたと言った後に呼ぶ。
- * capture-ledger が指す版は前へだけ進むので、`wrote` より小さければ食い違い。
+ * capture-ledger が指すバージョンは前へだけ進むので、`wrote` より小さければ食い違い。
  */
 export const readLedgerReplayBundle = (
   body: unknown,
@@ -149,7 +149,7 @@ export const readLedgerReplayBundle = (
     return {
       problem: {
         evidence: `capture-ledger の replayBundle の形が違う (key と rev が要る): ${JSON.stringify(field).slice(0, 200)}`,
-        fix: "capture-ledger が合本を 1 度も書けていないか (key が null)、capture-ledger と capture-scheduler の版の組が合っていない",
+        fix: "capture-ledger が合本を 1 度も書けていないか (key が null)、capture-ledger と capture-scheduler のバージョンの組が合っていない",
       },
     };
   }
@@ -157,7 +157,7 @@ export const readLedgerReplayBundle = (
     return {
       problem: {
         evidence: `capture-ledger が指す合本は r${String(rev)} で、合本の段が書いた r${String(wrote)} より古い`,
-        fix: "capture-ledger が指す版は前へだけ進むはず —— capture-ledger の src/replay-bundle/write.ts の「前へだけ」を見る",
+        fix: "capture-ledger が指すバージョンは前へだけ進むはず —— capture-ledger の src/replay-bundle/write.ts の「前へだけ」を見る",
       },
     };
   }
@@ -204,7 +204,7 @@ export const readReplayJson = (
           ? "capture-ledger が指す合本が、replayweb-player の読む保管庫に無い —— capture-ledger の保管庫の bucket と、replayweb-player の S3_BUCKET_URL が同じか"
           : status === 502 || status === 504
             ? "replayweb-player が保管庫に届かない —— 保管庫が動いているか、replayweb-player の S3_BUCKET_URL を見る"
-            : "replayweb-player の /wacz/ が保管庫の物をそのまま返していない —— replayweb-player の版 (capture-ledger の .upstream/replayweb-player)",
+            : "replayweb-player の /wacz/ が保管庫の物をそのまま返していない —— replayweb-player のバージョン (capture-ledger の .upstream/replayweb-player)",
     };
   }
   let parsed: unknown;

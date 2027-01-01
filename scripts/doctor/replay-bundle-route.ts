@@ -6,7 +6,7 @@
  *
  * **名乗らずに叩く。** capture-ledger は id と本文の形を見てから名乗りを見るので、uuid の形の id と形の合う本文
  * (`{"depth":0}`) を送れば、エンドポイントが在れば 401、エンドポイントが無ければ Fastify の 404 (`Route POST:… not found`) になる。
- * 名乗って叩かないのは、これが書き込みのエンドポイントだから —— 名乗りで止まれば、capture-ledger は版を払い出さず、保管庫にも何も書かない。
+ * 名乗って叩かないのは、これが書き込みのエンドポイントだから —— 名乗りで止まれば、capture-ledger はバージョンを払い出さず、保管庫にも何も書かない。
  * 本文を付けないと、エンドポイントが在っても本文の検査で 400 になり、エンドポイントの有無が分からない (crawl route の点検と同じ)。
  *
  * capture-ledger はクロールのエンドポイント (webhook の 2 行) を出すときだけ合本のエンドポイントも出すので、この点検は crawl route の後に訊く。
@@ -43,7 +43,7 @@ export const readReplayBundleRoute = (answer: Answer): Verdict => {
       ok: false,
       need:
         `POST /api/crawls/:id/replay-bundle → 400 —— capture-ledger が本文 ${REPLAY_BUNDLE_PROBE_BODY} の形を断った。` +
-        "合本の段が送る本文と、capture-ledger のエンドポイントの形が合っていない (capture-ledger と capture-scheduler の版の組) " +
+        "合本の段が送る本文と、capture-ledger のエンドポイントの形が合っていない (capture-ledger と capture-scheduler のバージョンの組) " +
         answer.body.slice(0, 120),
     };
   }

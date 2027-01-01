@@ -6,7 +6,7 @@ name: docs
 #   /capture-scheduler/ja/   → 日本語
 #
 # Security:
-#   - 引き金はリリースのタグ (v*) の push と手動のみ。公開する docs は、出した版の docs にする。
+#   - 引き金はリリースのタグ (v*) の push と手動のみ。公開する docs は、出したバージョンの docs にする。
 #     main への push では走らせない —— main には、まだ出していない変更も入る。
 #     github-pages の環境も、v* のタグからの deploy だけを許す。
 #     公開し直すときは、タグを指して起こす (gh workflow run docs.yaml --ref vX.Y.Z)。

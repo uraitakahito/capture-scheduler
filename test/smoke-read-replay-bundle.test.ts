@@ -46,7 +46,7 @@ describe("合本の段の答え", () => {
     expect(readReplayBundleOutcome({ result: { ...WROTE, rev: null } })?.rev).toBeNull();
   });
 
-  it("形の違う答え（failed が無い・版が 0）は読めない", () => {
+  it("形の違う答え（failed が無い・バージョンが 0）は読めない", () => {
     const { failed: _failed, ...noFailed } = WROTE;
     expect(readReplayBundleOutcome({ result: noFailed })).toBeUndefined();
     expect(readReplayBundleOutcome({ result: { ...WROTE, rev: 0 } })).toBeUndefined();
@@ -96,7 +96,7 @@ describe("合本の段の答え", () => {
       readReplayBundleFailure(
         "POST /api/crawls/c/replay-bundle → 400 {} —— capture-ledger が本文の形を断った",
       ),
-    ).toContain("版の組");
+    ).toContain("バージョンの組");
     // 401・許可の 404 は段の失敗の読み分け (readStepFailure) に任せる
     expect(readReplayBundleFailure("POST /api/crawls/c/replay-bundle → 401 {}")).toBeUndefined();
     expect(readReplayBundleFailure("知らない文")).toBeUndefined();
@@ -104,7 +104,7 @@ describe("合本の段の答え", () => {
 });
 
 describe("capture-ledger が指す合本", () => {
-  it("段が書いた版を指していれば、鍵と版を読む", () => {
+  it("段が書いたバージョンを指していれば、鍵とバージョンを読む", () => {
     const read = readLedgerReplayBundle(
       {
         replayBundle: { key: KEY, rev: 1, pages: 3, builtAt: "2026-11-05T00:00:00Z", error: null },
@@ -114,12 +114,12 @@ describe("capture-ledger が指す合本", () => {
     expect(read).toEqual({ replayBundle: { key: KEY, rev: 1 } });
   });
 
-  it("段より新しい版を指していてもよい（指す版は前へだけ進む）", () => {
+  it("段より新しいバージョンを指していてもよい（指すバージョンは前へだけ進む）", () => {
     const read = readLedgerReplayBundle({ replayBundle: { key: KEY, rev: 2 } }, 1);
     expect("replayBundle" in read && read.replayBundle.rev).toBe(2);
   });
 
-  it("段が書いた版より古い版を指していれば止める", () => {
+  it("段が書いたバージョンより古いバージョンを指していれば止める", () => {
     const read = readLedgerReplayBundle({ replayBundle: { key: KEY, rev: 1 } }, 2);
     expect("problem" in read && read.problem.evidence).toContain(
       "r1 で、合本の段が書いた r2 より古い",

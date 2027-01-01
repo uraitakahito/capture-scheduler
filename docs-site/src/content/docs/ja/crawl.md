@@ -48,14 +48,14 @@ capture-ledger は段ごとに **段の鍵**（Windmill の job の id）を決�
   Windmill が job を自動でやり直したとき。Windmill の「この段からやり直す」（`jobs/restart`）は Community Edition
   では使えない（enterprise version だけ。2026-11-12 に確かめた）。
 
-`level_key` を運ばない古い flow から報告すると、capture-ledger（段の鍵を求める版）は 400 で断る。flow と capture-ledger は
+`level_key` を運ばない古い flow から報告すると、capture-ledger（段の鍵を求めるバージョン）は 400 で断る。flow と capture-ledger は
 揃えて上げる。
 
 `replay_bundle_level` も報告の後に走る。段の深さ（`depth`）を capture-ledger の `POST /api/crawls/:id/replay-bundle`
-に送ると、capture-ledger がクロールの**合本**を新しい版として保管庫の `org/<組織>/crawls/<クロール>/r<版>/` に書く
+に送ると、capture-ledger がクロールの**合本**を新しいバージョンとして保管庫の `org/<組織>/crawls/<クロール>/r<バージョン>/` に書く
 —— そのクロールのそれまでの WACZ を全部並べた `replay.json` と、そのページの行の `pages.json` の組。replayweb-player と
 capture-player は `replay.json` を 1 つのアーカイブとして開くので、ある WACZ のページから別の WACZ のページへリンクで行ける。どの WACZ を
-入れるかと版の番号は capture-ledger が決め、`depth` は記録されるだけ。`index_level` より前に置くのは、合本が
+入れるかとバージョンの番号は capture-ledger が決め、`depth` は記録されるだけ。`index_level` より前に置くのは、合本が
 OpenSearch に頼らないから —— 索引の段が落ちても合本は書かれる。
 
 合本は撮った物から作る派生物で、作り直せる（capture-ledger の `pnpm run replay-bundle:rebuild --crawl <id>`）。
@@ -152,7 +152,7 @@ capture-ledger が決め、flow の入力 `robots_exemptions` で渡す。行ご
 - **例外で 1 枚でも撮ったホストの間隔は 2000ms 以上**（上の節）。
 
 `plan_level` は、使う前に行の形をもう一度検査する: path の型（`/` で始まる・空白と `#` の無い印字できる ASCII の
-1 行・256 字まで）、名乗り（`BrowserHive/<版>` と、任意の `(+https://…)`。browser やほかのクローラの名を含まない）、
+1 行・256 字まで）、名乗り（`BrowserHive/<バージョン>` と、任意の `(+https://…)`。browser やほかのクローラの名を含まない）、
 `remaining`（0 以上の整数）、`declaration`（object）。capture-ledger の登録の検査（`src/exemptions/validate.ts`）と
 同じ決まりで、2 度目の検査。通らない行は当てず、log に行の番号と訳を出す。1 つのホストに効く行の名乗りが
 2 種類在れば、そのホストの行はみな当てない —— capture-ledger は組織とホストごとに名乗りを 1 つに揃えているので、
@@ -217,7 +217,7 @@ Windmill は schema の既定値を **UI からの実行にしか埋めない**�
 **`record_random`**（ページの JS が受け取った乱数を BrowserHive が記録するか。[クロールごとの乱数の記録](#クロールごとの乱数の記録)）。
 capture-ledger が持つのは書いたままの TS で、`sha256` はそのバイト列に打たれている。`compile_scripts` が
 JS にして hash を打ち直し、BrowserHive は JS の hash を照合する。2 つの hash はその 1 段で継がれる。
-`report_level` はその JS の hash を、サービスが名乗った compiler の版と受け皿の型の tag と一緒に
+`report_level` はその JS の hash を、サービスが名乗った compiler のバージョンと受け皿の型の tag と一緒に
 capture-ledger へ運ぶ（段の報告の `compiled`）。capture-ledger はそれをクロールの TS の hash の隣に書き、
 後の段が違う hash を報告すれば 409 で断る。Capture scripts が空のクロール（`scripts: []`）も 1 段として通る。
 サービスは 200 で scripts 無しを返し、ページでは何も走らず、報告には typescript と hostTypes が付く。
@@ -295,7 +295,7 @@ BrowserHive へ渡し、`{chrome}` を browser の字から Headless を外し�
 **名乗りはホストごとに `plan_level` が決める。** ホストの束が `userAgent` を持ち、flow はそれを `crawl_host` に渡す
 （クロールの `user_agent` を直には渡さない）。この段で [robots.txt の例外](#robotstxt-の例外)の行が効くホストでは、
 そのホストのページはみな行の名乗りで撮り、クロールの字はそこでは使わない。robots.txt を照らす名前も、その名乗りから
-決まる（行の名乗りは `BrowserHive/<版>` の形なので `BrowserHive`）。ほかのホストでは、クロールの `user_agent`、
+決まる（行の名乗りは `BrowserHive/<バージョン>` の形なので `BrowserHive`）。ほかのホストでは、クロールの `user_agent`、
 届いたままを運ぶ: capture-ledger は必ず字を送り、`null`（capture-ledger か flow の書き忘れ）は、今までどおり
 `crawl_host` が投げる（頼んでいないのに browser の字のまま撮らない）。
 

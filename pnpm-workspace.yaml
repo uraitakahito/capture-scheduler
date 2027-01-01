@@ -19,22 +19,22 @@ allowBuilds:
   esbuild: false
   puppeteer: false
 
-# 公開から 72 時間 (4320 分) を過ぎた版だけを入れる。pnpm 11 の既定は 1440 (24 時間)
-# で、既定のままだと若い版を minimumReleaseAgeExclude に自動で足して install を通して
+# 公開から 72 時間 (4320 分) を過ぎたバージョンだけを入れる。pnpm 11 の既定は 1440 (24 時間)
+# で、既定のままだと若いバージョンを minimumReleaseAgeExclude に自動で足して install を通して
 # しまう (loose)。値を書くと minimumReleaseAgeStrict が既定で true になり、72 時間に
-# 満たない版は install が止まる。止まり方は 2 つ:
+# 満たないバージョンは install が止まる。止まり方は 2 つ:
 #   - 新しく解決する時 (pnpm add・lockfile の作り直し): ERR_PNPM_NO_MATURE_MATCHING_VERSION
-#   - lockfile に若い版がある時 (CI の --frozen-lockfile を含む): ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION
-# lockfile にある版も install のたびに照らし直す (trustLockfile が既定の false のため)。
+#   - lockfile に若いバージョンがある時 (CI の --frozen-lockfile を含む): ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION
+# lockfile にあるバージョンも install のたびに照らし直す (trustLockfile が既定の false のため)。
 #
-# 除外 (minimumReleaseAgeExclude) は置かない。windmill-cli も 72 時間を過ぎた版へ上げる。
-# どうしても若い版が要る時だけ、版を名指して除外に足し、なぜ・いつ外すかを書くこと
+# 除外 (minimumReleaseAgeExclude) は置かない。windmill-cli も 72 時間を過ぎたバージョンへ上げる。
+# どうしても若いバージョンが要る時だけ、バージョンを名指して除外に足し、なぜ・いつ外すかを書くこと
 # (前の windmill-cli@1.806.0 の除外は、loose が自動で足した物で、strict の下では
 # 何も除いていなかったので消した。CAPTURE-516)。
 minimumReleaseAge: 4320
 
 # 既知の脆弱性を lockfile から除くための上書き。lockfile を進めない上書きは効かないので、
-# 足したら `pnpm why <pkg>` で版が動いたことを見ること。
+# 足したら `pnpm why <pkg>` でバージョンが動いたことを見ること。
 #
 #   windmill-cli>esbuild@0.28.0 — windmill-cli は esbuild を **0.28.0 ちょうど**に固定して
 #             いる (1.806.0 から、2026-09-13 時点の最新 1.811.0 まで同じ)。0.28.0 には
@@ -47,9 +47,9 @@ minimumReleaseAge: 4320
 #             キーは 2 つの条件で絞ってある。`windmill-cli>` があるので、astro と vite の
 #             esbuild には触らない (あちらは ^0.28.0 で求めるので lockfile の更新だけで上がる)。
 #             `@0.28.0` は「求める範囲が 0.28.0 と重なるとき」だけ効くので、windmill-cli が
-#             固定を動かせばこの行は何にも効かなくなり、後の版を 0.28 へ引き戻すことは無い。
+#             固定を動かせばこの行は何にも効かなくなり、後のバージョンを 0.28 へ引き戻すことは無い。
 #             **効かなくなっても pnpm は何も言わない** (2026-09-13 に確かめた)。windmill-cli を
-#             上げるときに `npm view windmill-cli@<版> dependencies.esbuild` を見て、0.28.0 で
+#             上げるときに `npm view windmill-cli@<バージョン> dependencies.esbuild` を見て、0.28.0 で
 #             なければこの行を消す。
 overrides:
   # hast-util が parse5 8.1.1 以上を使うようになったら外す。
@@ -57,7 +57,7 @@ overrides:
   # svgo と css-select が css-what 8.1 以上を要求するようになったら外す。
   "css-what@<8.1.0": "8.1.0"
   # css-select 6（svgo 4.1.0 が ^6 に留める）が domutils ^3.2.2 を要求する。3 系は GHSA-42h4-gpjh-8xhf ほか
-  # 6 件（high 2・moderate 4、修正版は 4.1.0）の対象で、3 系に修正版は無い（t-uray）。
+  # 6 件（high 2・moderate 4、修正したバージョンは 4.1.0）の対象で、3 系に修正したバージョンは無い（t-uray）。
   # svgo は css-select を呼ぶたびに自前の adapter を渡すので、domutils の関数は呼ばれない。
   # svgo が css-select 7 以上を要求するようになったら外す。
   "css-select@6>domutils": "^4.1.0"
@@ -65,10 +65,10 @@ overrides:
 
   # @expressive-code/core 0.44.2（2026-10-11 の時点で最新。starlight が連れてくる）が、
   # postcss-nested を ^6.0.1 で要求している。postcss-nested 6 が連れてくる postcss-selector-parser 6 は、
-  # GHSA-rj75-hqrm-r3gf（moderate、修正版は 7.1.6）の対象で、6 系に修正版は無い。
+  # GHSA-rj75-hqrm-r3gf（moderate、修正したバージョンは 7.1.6）の対象で、6 系に修正したバージョンは無い。
   # 7 に上げても、docs の build の出力（CSS と HTML）は変わらなかった。
   #
-  # **外す条件: @expressive-code/core が、postcss-nested を 7 以上で要求する版を出したとき。**
+  # **外す条件: @expressive-code/core が、postcss-nested を 7 以上で要求するバージョンを出したとき。**
   "@expressive-code/core>postcss-nested": "^7.0.2"
 
 # pnpm audit が見逃してよい勧告。この repo では直せず、届きもしないものだけを置く。

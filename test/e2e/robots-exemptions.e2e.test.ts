@@ -46,7 +46,7 @@ import { datapackageOf, readWacz } from "./helpers/wacz.js";
 
 /** 行が当たるホスト (`url.host` の形)。 */
 const HOST = new URL(FIXTURES).host;
-/** 行の名乗り。capture-ledger の検査に通る形 (`BrowserHive/<版>` と、説明のページの URL)。 */
+/** 行の名乗り。capture-ledger の検査に通る形 (`BrowserHive/<バージョン>` と、説明のページの URL)。 */
 const AGENT = "BrowserHive/e2e (+https://site.test/robots-exemption-e2e)";
 
 const HUB = `${FIXTURES}/exempt/hub`;

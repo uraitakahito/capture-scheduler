@@ -148,7 +148,7 @@ const Mark = z.object({ mark: z.string() });
     );
   });
 
-  it("走った JS が記録に残り、Zod の版が読めて、import は残らない", async () => {
+  it("走った JS が記録に残り、Zod のバージョンが読めて、import は残らない", async () => {
     await resetFixtures();
     const seed = `${FIXTURES}/plain-html`;
     const { got } = await crawlWith(
