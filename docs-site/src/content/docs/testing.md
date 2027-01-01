@@ -11,7 +11,7 @@ pnpm run check       # every check to run before pushing (the list is package.js
 
 `pretest:e2e` runs doctor with `--e2e` first and names what is missing — the checks of
 [the quickstart's "Check it"](/quickstart/#check-it-take-one-capture), plus web-fixtures, no
-scheduled run in progress, and the crawl permission for `e2e`, the local IdP (identity provider) user the test signs in as (`pnpm run idp:grant --user e2e` in capture-ledger). It checks not just that things are up but that a crawl can run to the end — miss any of
+scheduled run in progress, and the crawl permission for `capture-scheduler-e2e`, the shared IdP (identity provider) test user the test signs in as (capture-ledger's `dev:up` grants it in its `grant` step; by hand, `pnpm run idp:grant --user capture-scheduler-e2e` in capture-ledger). It checks not just that things are up but that a crawl can run to the end — miss any of
 these and a crawl fails only at its level report, staying `running`. Full-text search is part of
 that: capture-ledger does not start without OpenSearch (`CAPTURE_LEDGER_OPENSEARCH_URL`, which its
 `dev:up` writes). OpenSearch can still stop, or be recreated without its index, while the API runs;
@@ -22,17 +22,19 @@ throws, and no message written inside can survive that.
 The endpoints can be overridden through environment variables (`E2E_WAGGLE_URL`,
 `E2E_FIXTURES_URL`, `E2E_FIXTURES_HOST_URL`, `E2E_SUBJECT`, `E2E_LEDGER_DIR`; the defaults are at the top
 of `test/e2e/helpers/stack.ts` and `crawl-level.e2e.test.ts`). The tests get their tokens from
-capture-ledger's `pnpm run --silent idp:token --user e2e --org acme`, and the test that drives the
+capture-ledger's `pnpm run --silent idp:token --user capture-scheduler-e2e --org acme`, and the test that drives the
 ledger's CLI runs there too, so they assume a capture-ledger checkout at `../capture-ledger`. When
 running from a git worktree, pass `E2E_LEDGER_DIR=<capture-ledger checkout>` (without it the tests fail
 with `spawnSync pnpm ENOENT`). doctor's check reads `CAPTURE_LEDGER_DIR` for the same place.
 
 `pnpm run test:e2e` also runs the screen test (`exemptions-screen.e2e.test.ts`,
 [below](#the-exemptions-screen-follows-authzdesk)): it needs Chrome installed once, capture-workbench and
-authzdesk, and it sets new passwords for `e2e` and `exemptions-check` on every run. It adds
+authzdesk, and it sets new passwords for `capture-scheduler-e2e` and `capture-scheduler-exemptions-check` on every run. It adds
 `E2E_WORKBENCH_URL` (default `http://127.0.0.1:7080`), `E2E_AUTHZDESK_URL` (default `http://127.0.0.1:8805`),
-`E2E_EXEMPTIONS_USER` (default `exemptions-check`), `E2E_IDP_URL` (default `http://127.0.0.1:4566`) and
-`E2E_IDP_POOL` (default: the only user pool Floci has).
+`E2E_EXEMPTIONS_USER` (default `capture-scheduler-exemptions-check`), `E2E_IDP_URL` (default `http://127.0.0.1:8814`,
+the shared IdP), `E2E_IDP_POOL_NAME` (default `shared-dev`) and `E2E_IDP_POOL` (a pool ID; default: the pool named
+`E2E_IDP_POOL_NAME`). The two test users are made by the common DevOps in the shared pool, in the group `acme`
+([The shared IdP](https://uraitakahito.github.io/capture-ledger/shared-idp/)); the tools neither create them nor add them to groups.
 
 ## Why both layers
 
@@ -246,7 +248,7 @@ contexts:
   revokes on authzdesk's area page. authzdesk has no API or CLI for granting `viewer`/`editor` (its API is
   `/api/check` only), and its "最近の付け外し" (recent changes) only records changes made through that page, so
   the test presses its buttons.
-- **The checker** is `exemptions-check` (`E2E_EXEMPTIONS_USER`), a member of the IdP group `acme` who is not a
+- **The checker** is `capture-scheduler-exemptions-check` (`E2E_EXEMPTIONS_USER`), a member of the IdP group `acme` who is not a
   manager. The test looks at the checker's screen:
   - **No permission**: no tab, and `/exemptions` says only that the user may not see it. The Capture scripts
     screen (`/capture-scripts`) says the user may not see capture scripts, and does not say that none are
@@ -264,9 +266,9 @@ The words are not copied into the test: it reads them from capture-workbench's `
 
 **Passwords are set by the test and kept only in memory.** On every run the test gives both users a new random
 password through Floci's `AdminSetUserPassword` and signs in at once; nothing is written to a file or a log.
-This is what capture-ledger's `idp:token` already does for `e2e`. So a password someone set by hand for
-`exemptions-check` stops working after a run, and two e2e runs at the same time can sign each other out of
-`e2e` (the test then fails saying so). The user pool is looked up with Floci's `ListUserPools`; the test does
+This is what capture-ledger's `idp:token` already does for test users. So a password someone set by hand for
+`capture-scheduler-exemptions-check` stops working after a run, and two e2e runs at the same time can sign each other out of
+`capture-scheduler-e2e` (the test then fails saying so). The user pool is looked up by name with Floci's `ListUserPools`; the test does
 not read capture-ledger's `.dev/idp.env`.
 
 **It leaves nothing behind.** Before it changes anything, it checks that the checker has neither relation;

@@ -77,7 +77,7 @@ const OPENFGA = "http://127.0.0.1:8090";
 /** flow が走るコンテナ。段の報告も BrowserHive への呼び出しもここから出る。 */
 const WORKER = WORKER_CONTAINER;
 /** e2e の試験が名乗る名前 (`test/e2e/crawl-level.e2e.test.ts` と同じ既定)。 */
-const E2E_SUBJECT = optional("E2E_SUBJECT", "e2e");
+const E2E_SUBJECT = optional("E2E_SUBJECT", "capture-scheduler-e2e");
 
 const exec = promisify(execFile);
 
@@ -278,11 +278,11 @@ const flowToken = async (): Promise<string | undefined> => {
 const noFlowToken: Verdict = {
   ok: false,
   need:
-    `flow の資格 (変数 ${LEDGER_CLIENT_VAR}) でトークンを取れない —— 変数が無いか、Floci のプールが作り直された → ` +
-    "cd ../capture-ledger && pnpm run dev:up --from idp",
+    `flow の資格 (変数 ${LEDGER_CLIENT_VAR}) でトークンを取れない —— 変数が無いか古い → ` +
+    "cd ../capture-ledger && pnpm run dev:up --from idp (共有の IdP が答えないなら、共通の DevOps に頼む: roster ask devops)",
 };
 
-/** IdP (手元は capture-ledger の Floci) が答え、変数の iss のプールが在るか。 */
+/** IdP (手元は共有の IdP `idp.box` の Floci) が答え、変数の iss のプールが在るか。 */
 const idpAnswers = async (): Promise<Verdict> => {
   const client = await ledgerClient();
   if (client === undefined) {
@@ -293,8 +293,8 @@ const idpAnswers = async (): Promise<Verdict> => {
   }
   return up(
     `${client.issuer}/.well-known/openid-configuration`,
-    `${client.issuer} が答えない (Floci が止まっているか、プールが作り直された) → ` +
-      "cd ../capture-ledger && pnpm run dev:up --from idp",
+    `${client.issuer} が答えない (共有の IdP が止まっているなら、共通の DevOps に頼む: roster ask devops。` +
+      "変数の iss が古いなら cd ../capture-ledger && pnpm run dev:up --from idp)",
   );
 };
 
@@ -574,7 +574,7 @@ export const CHECKS: readonly (Check & { e2eOnly?: true })[] = [
   {
     name: "idp",
     section: SECTIONS.bringUp,
-    where: `変数 ${LEDGER_CLIENT_VAR} の iss の discovery (手元は capture-ledger の Floci)`,
+    where: `変数 ${LEDGER_CLIENT_VAR} の iss の discovery (手元は共有の IdP の Floci)`,
     needs: ["windmill"],
     probe: idpAnswers,
   },

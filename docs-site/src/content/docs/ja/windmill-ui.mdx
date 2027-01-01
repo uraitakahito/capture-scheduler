@@ -196,7 +196,7 @@ pnpm run idp:grant                     # windmill の app client に acme のク
 capture-ledger 側の OpenFGA も同時に消えていたら、許可を書く前に
 `fga:migrate` → `fga:deploy` で store を作り直し、出てきた 2 つの ID を
 あちらの `.env` に貼る。capture-ledger で Amazon Cognito の代わりを務める
-[Floci](https://github.com/floci-io/floci) のプールも消えていたら（コンテナが作り直されたら）、最後の行の代わりに、
+[Floci](https://github.com/floci-io/floci) の共有の IdP で、capture-ledger の issuer か client も替わっていたら、最後の行の代わりに、
 `connect` の後で向こうの `pnpm run dev:up --from idp` を打つ。IdP（identity provider）を用意し直し、API を
 起こし直し、許可を与え、`windmill:capture-ledger-token` をやり直す。
 

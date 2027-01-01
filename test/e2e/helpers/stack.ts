@@ -23,10 +23,12 @@ export const FIXTURES =
   process.env["E2E_FIXTURES_URL"] ?? "http://web-fixtures.capture-ledger:8080";
 export const FIXTURES_HOST = process.env["E2E_FIXTURES_HOST_URL"] ?? "http://127.0.0.1:18085";
 /**
- * 取り込みを始める利用者 (手元の Floci の利用者)。capture-ledger 側でクロールの許可が要る
- * (`pnpm run idp:grant --user e2e`。許可は名前でなく、Floci が付けた sub に付く)。
+ * 取り込みを始める利用者 (共有の IdP の試験の利用者。作るのは共通の DevOps)。e2e の中の既定は、ここ 1 か所に置く。
+ * capture-ledger 側でクロールの許可が要る (`dev:up` の段 grant が付ける。手で付けるなら
+ * `pnpm run idp:grant --user capture-scheduler-e2e`。許可は名前でなく、Floci が付けた sub に付く)。
+ * 共有のプールで、ほかの製品の試験の利用者と名をぶつけないため、頭に製品の名を付ける (CAPTURE-618)。
  */
-export const SUBJECT = process.env["E2E_SUBJECT"] ?? "e2e";
+export const SUBJECT = process.env["E2E_SUBJECT"] ?? "capture-scheduler-e2e";
 
 /**
  * Windmill のエンドポイント。doctor・smoke と同じく、この repo の `.env`・`.env.local` の `WINDMILL_*` で叩く。試験の process
@@ -53,8 +55,8 @@ export const json = async (res: Response): Promise<Record<string, unknown>> =>
   (await res.json()) as Record<string, unknown>;
 
 /**
- * 利用者のトークンを採る。capture-ledger の `idp:token` が Floci の利用者を (無ければ作って) 名乗らせる。
- * Floci はプールを作り直すと鍵も替わるので、その場で。
+ * 利用者のトークンを採る。capture-ledger の `idp:token` が、共有の IdP の試験の利用者を名乗らせる (パスワードを
+ * 置き直して取る。利用者と群は作らないので、居ない・群 acme に居なければ止まる)。
  */
 export const mintToken = (subject: string = SUBJECT): Promise<string> => {
   const token = execFileSync(

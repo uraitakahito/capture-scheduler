@@ -101,9 +101,10 @@ flow は JWT で名乗るので、API には `CAPTURE_LEDGER_OIDC_ISSUER` と `C
 `connect` を打ったら、capture-ledger 側で手元の IdP を用意し、**API を起こし直します**。
 
 本番の IdP は Amazon Cognito です。手元では Cognito を真似る [Floci](https://github.com/floci-io/floci) が
-代わりを務めます。capture-ledger のスタックの compose のサービス `idp` で、`127.0.0.1:4566` に出ています
-（コンテナからは `http://idp.capture-ledger:4566`）。`idp:bootstrap` は、そこにプール・app client・
-自分の利用者を作ります。app client の 1 つが `windmill` で、flow はその ID と secret でトークンを取ります。
+代わりを務めます。capture-ledger のスタックの外の **共有の IdP** `idp.box` で、`127.0.0.1:8814` に出ています
+（コンテナからは `http://idp.box:4566`）。共通の DevOps が、全ての製品で 1 つのプールを持たせています
+（[共有の IdP](https://uraitakahito.github.io/capture-ledger/ja/shared-idp/)）。`idp:bootstrap` は、そのプールに
+capture-ledger の app client を足します（プールと自分の利用者は、もう在ります）。app client の 1 つが `windmill` で、flow はその ID と secret でトークンを取ります。
 `idp:bootstrap` は、上の issuer の行を capture-ledger の `.env.local` に書き、client の設定を引き渡しファイル
 `.dev/idp.env` に書きます。読むのは下の[鍵を渡す](#鍵を渡す)です。
 
@@ -118,18 +119,19 @@ API が設定を読むのは**起動のときの 1 度だけ**なので、走っ
 
 ```sh
 cd ../capture-ledger
-pnpm run idp:bootstrap   # プール・app client・自分の利用者を作り、.env.local と .dev/idp.env に書く
+pnpm run idp:bootstrap   # capture-ledger の app client を足し、.env.local と .dev/idp.env に書く
 pnpm run api             # §6 で起こしたものを止めてから、同じコマンドでもう一度
 ```
 
-Floci はプールを**メモリに**持ちます。コンテナが作り直されると（`stack:up` など）プールが消え、
-issuer も client の ID も secret も替わります。そのときは capture-ledger で `pnpm run dev:up --from idp` を
-打ちます。IdP を用意し直し、その後の手（API の起こし直し・許可・下の鍵の受け渡し）もやり直します。
+共有の IdP はプールを**ディスクに**持つので、capture-ledger のスタックを作り直しても、issuer も client の ID も
+secret も替わりません。client を作り直した時や引き渡しが替わった時は、capture-ledger で `pnpm run dev:up --from idp` を
+打ちます。段 idp と、その後の手（API の起こし直し・許可・下の鍵の受け渡し）をやり直します。共有の IdP が答えない時は、
+共通の DevOps に頼みます（`roster ask devops`）。
 
 渡した行が効いたかは、API の起動ログの**最後の行**が言います:
 
 ```text
-Archive API listening on 127.0.0.1:7070, 192.168.67.1:7070 — identity: JWT (http://127.0.0.1:4566/us-east-1_example); crawl level reports: ready
+Archive API listening on 127.0.0.1:7070, 192.168.67.1:7070 — identity: JWT (http://127.0.0.1:8814/us-east-1_example); crawl level reports: ready
 ```
 
 `blocked` なら、その上の warn が足りない行を名指しします（capture-ledger v0.44.0 から）。
@@ -155,7 +157,7 @@ worker が実際に持つ gateway から組みます（`container inspect windmi
 `status.networks[].ipv4Gateway`）。default ネットワークの記録（`container network inspect default`）は
 読みません —— 実際に配られた番地と食い違うことがあるからです（2026-11-23 には記録が `192.168.65.1`、
 コンテナに配られていたのは `192.168.64.1`）。番地が替わると `pnpm run doctor` の container→api が
-「宛先が古い」と言うので、そのときは `windmill:capture-ledger-token` をやり直します。Floci のプールが作り直されたときは、
+「宛先が古い」と言うので、そのときは `windmill:capture-ledger-token` をやり直します。capture-ledger の client が替わったときは、
 `dev:up --from idp` がやり直します（[トークンの経路](#トークンの経路)）。
 
 Capture scripts が `catalog.json` の `params` で `kind: secret` と宣言した名前は、人が Windmill の変数
@@ -185,7 +187,7 @@ capture-ledger API   ◄── Windmill（client credentials のトークン。s
     └─ 行が在れば 202。無ければ 404 {"error":"not found"}
 ```
 
-その許可を書き込む（capture-ledger 側で。Floci のプールが作り直されたら、client の ID も替わるので、
+その許可を書き込む（capture-ledger 側で。windmill の client を作り直したら、client の ID も替わるので、
 もう一度）:
 
 ```sh
@@ -234,7 +236,7 @@ capture-ledger の中に在り、古い checkout の `windmill:push` が戻す�
   ✓ windmill            http://127.0.0.1:8000/api/version
   …
   ✗ capture-ledger api  http://127.0.0.1:7070/healthz
-  ✗ idp                 変数 u/admin/ledger_client の iss の discovery (手元は capture-ledger の Floci)
+  ✗ idp                 変数 u/admin/ledger_client の iss の discovery (手元は共有の IdP の Floci)
   ・crawl route         先に capture-ledger api を
   ・replay-bundle route 先に capture-ledger api を
   ・jwt                 先に capture-ledger api・idp を
@@ -301,7 +303,7 @@ capture-ledger が返すのは、その版から）。
 | doctor の host→ts-compile が ✗「http://127.0.0.1:28080 に届かない」                                                                             | ts-compile が host にポートを出していない（compose の ports を足した後に作り直していない）か、落ちている                                                                          | この repo で `container-compose up -d ts-compile`                                                                                                                                                                                                                                                      |
 | smoke が `failed`・撮ったページ 0 で、原因が `… net::ERR_NAME_NOT_RESOLVED …`                                                                   | 撮る URL の名前が引けない                                                                                                                                                         | URL の綴り。正しければ、BrowserHive のコンテナから外の名前を引けるか                                                                                                                                                                                                                                   |
 | doctor の can_submit が ✗「… の組織が無い」か「… のクロールの許可が無い」／smoke の原因が `… /pages → 404`                                      | windmill の app client にクロールの許可が無い                                                                                                                                     | capture-ledger で `pnpm run idp:grant`                                                                                                                                                                                                                                                                 |
-| doctor の can_submit が ✗「トークンが通らない」／smoke の原因が `… /pages → 401`                                                                | Floci のプールが作り直され、API か Windmill の変数が古いプールのまま                                                                                                              | capture-ledger で `pnpm run dev:up --from idp`                                                                                                                                                                                                                                                         |
+| doctor の can_submit が ✗「トークンが通らない」／smoke の原因が `… /pages → 401`                                                                | API か Windmill の変数が、古い issuer か client のまま                                                                                                                            | capture-ledger で `pnpm run dev:up --from idp`                                                                                                                                                                                                                                                         |
 | doctor の jwt が ✗「ヘッダで名乗る設定で動いている」（起動ログの最後の行は `crawl level reports: blocked`）                                     | capture-ledger の API が JWT を受けない（`CAPTURE_LEDGER_OIDC_ISSUER` が効いていない）                                                                                            | capture-ledger で `pnpm run dev:up --from idp`（`idp:bootstrap` が行を書き、API を起こし直す）                                                                                                                                                                                                         |
 | doctor の container→api が ✗「API がこの住所で待っていない」／smoke の原因が `Unable to connect`                                                | 段の報告がコンテナから API に届かない。`CAPTURE_LEDGER_API_HOST` に worker の今の gateway が無い（引き渡しが古い・API を起こした後に gateway が替わった）                         | この repo で `pnpm run windmill:bootstrap`、capture-ledger で `pnpm run connect` を打ち、API を起こし直してから `pnpm run windmill:capture-ledger-token`（capture-ledger からなら `pnpm run dev:up` がみな流す）                                                                                       |
 | doctor の container→api が ✗「… への接続を API が切った」                                                                                       | 多くは、worker の番地が capture-ledger の `CAPTURE_LEDGER_API_ALLOW_FROM` の範囲の外（API の log の「Refused a connection」に番地が出る）                                         | `windmill:bootstrap`（worker の番地から範囲を組み直す）と向こうの `connect` を打ち直して API を起こし直す（向こうの `.env.local` だけを直すと、次の `connect` で戻る）。log にその行が無ければ、API が落ちた跡を見る                                                                                   |
@@ -332,13 +334,13 @@ M2M（machine-to-machine。機械どうしの認可）の取り方で、`windmil
 capture-ledger を呼ぶスクリプトの先頭の `ledgerToken` がそれをする。動かし続けた機械でも、切れるトークンが無い。
 
 **変数が flow の資格になる。** client の ID と secret を持つ者は flow を名乗れるので、変数は secret に
-してある。手元ではそこは境界ではない —— Floci の管理の API は、届くものなら誰でも（capture-ledger の
+してある。手元ではそこは境界ではない —— Floci の管理の API は、届くものなら誰でも（default の
 ネットワークのコンテナも）利用者を作り、トークンを取れる（capture-ledger の
 [開発用の IdP（Floci）](https://uraitakahito.github.io/capture-ledger/ja/development-environment/#開発用の-idpfloci)）。
 
-**Floci のプールが作り直されたら、capture-ledger で `pnpm run dev:up --from idp` を打つこと。**
-Floci はプールをメモリに持つので、コンテナを作り直すとプールが消え、issuer も client の ID も secret も
-替わる。前のトークンは通らず、変数はもう無い client を指し、許可も前の client の ID に付いたまま。
+**issuer か windmill の client が替わったら、capture-ledger で `pnpm run dev:up --from idp` を打つこと。**
+共有の IdP はプールをディスクに持つので、スタックの作り直しでは起きないが、client を作り直した時や IdP を移した時は
+起きる。前のトークンは通らず、変数はもう無い client を指し、許可も前の client の ID に付いたまま。
 `dev:up --from idp` が、capture-ledger の `.env.local` を書き直し、API を起こし直し、新しい client に
 許可を与え、`windmill:capture-ledger-token` をやり直す。`report_level.ts` の失敗メッセージがそう書いて
 あるのは、踏みやすく、かつ status だけからは辿れないため。
@@ -357,7 +359,7 @@ open http://127.0.0.1:7070/
 
 「トークン」の欄に貼って「読み込む」を押す。一覧の上に「（自分の `sub`）（acme）として見ている」と
 出れば、API はそのトークンを受けている（`sub` は Floci が利用者に付けた ID で、`idp:token` が出す）。
-トークンは 1 時間で切れる。Floci のプールが作り直されたときも、前のトークンは通らない ——
+トークンは 1 時間で切れる。issuer が替わったときも、前のトークンは通らない ——
 「401 — このトークンは通らない…」と出たら、同じコマンドで取り直して貼る。
 画面の使い方は capture-ledger の[アーカイブを見る](https://uraitakahito.github.io/capture-ledger/ja/picker/)。
 
