@@ -28,6 +28,14 @@ capture-ledger の checkout が `../capture-ledger` に在る前提になる。g
 `E2E_LEDGER_DIR=<capture-ledger の checkout>` を付ける（無いと `spawnSync pnpm ENOENT` で落ちる）。
 doctor の点検は、同じ場所を `CAPTURE_LEDGER_DIR` から読む。
 
+`pnpm run test:e2e` は画面の試験（`exemptions-screen.e2e.test.ts`。[下](#例外の画面は-authzdesk-に従う)）も走らせる。
+Chrome を 1 度入れておくことと、capture-workbench と authzdesk が要り、走るたびに `capture-scheduler-e2e` と
+`capture-scheduler-exemptions-check` のパスワードを新しくする。足す環境変数は `E2E_WORKBENCH_URL`（既定 `http://127.0.0.1:7080`）・
+`E2E_AUTHZDESK_URL`（既定 `http://127.0.0.1:8805`）・`E2E_EXEMPTIONS_USER`（既定 `capture-scheduler-exemptions-check`）・
+`E2E_IDP_URL`（既定 `http://127.0.0.1:8814`。共有の IdP）・`E2E_IDP_POOL_NAME`（既定 `shared-dev`）・`E2E_IDP_POOL`（プールの ID。
+既定は `E2E_IDP_POOL_NAME` の名前のプール）。試験の利用者 2 人は、共通の DevOps が共有のプールに作り、群 `acme` に入れる
+（[共有の IdP](https://uraitakahito.github.io/capture-ledger/ja/shared-idp/)）。道具は 2 人を作らず、群にも入れない。
+
 ## なぜ二層とも要るのか
 
 この repo が実際に出した不具合は、**重ならない 2 つの層**に分かれる。
@@ -192,6 +200,51 @@ e2e のほうは web-fixtures が禁じられたページを受け取ったこ�
 OpenFGA の `admin`（`fga:grant admin`）はもう効かず、無ければ 403 `no permission to edit robots exemptions` になる。capture-ledger が JWT で名乗る経路で動いて
 いることと、例外を知る capture-ledger と BrowserHive も要る。試験は作った行を取り消す。途中で落ちた回の行が次の登録を
 409 にしないよう、始める前に web-fixtures のホストの効いている行も取り消す。
+
+### 例外の画面は authzdesk に従う
+
+`exemptions-screen.e2e.test.ts` は、本物の Chrome（puppeteer）を本物のサインインのページに通して動かす。capture-workbench の
+robots.txt の例外の画面（`/exemptions`）が、authzdesk（区分 `webcapture/acme/robots-exemptions`）で権限を付けたり外したり
+するのに合わせて変わることを、別々のブラウザの context に居る 2 人で見る:
+
+- **管理者**は e2e の利用者（`E2E_SUBJECT`）で、組 `webcapture/acme` の管理者。authzdesk の区分のページで付け外しをする。
+  authzdesk には `viewer`・`editor` を付ける API も CLI も無く（API は `/api/check` だけ）、「最近の付け外し」はそのページで
+  した変更しか記録しないので、試験はそのページのボタンを押す。
+- **確かめる人**は `capture-scheduler-exemptions-check`（`E2E_EXEMPTIONS_USER`）で、IdP の群 `acme` に居て、管理者ではない。
+  試験はこの人の画面を見る:
+  - **権限が無い**: タブが無く、`/exemptions` は見てよくないことだけを言う。Capture scripts の画面（`/capture-scripts`）は
+    capture scripts を見てよくないと言い、登録が無いとは言わない（CAPTURE-524）。
+  - **viewer**: 表が出て、登録の form の代わりに注記が出る。どの行にも「取り消す」が無い。
+  - **editor**: 登録の form と「取り消す」が出る。
+  - **両方を外した後**: 権限が無い形に戻り、authzdesk の最近の付け外しに 4 行が出る。
+- 管理者の画面には authzdesk の区分のページへの link が出る（CAPTURE-522）。確かめる人の画面には一度も出ない。
+- どの状態でも、上の帯（`#trouble`）は隠れたまま。確かめる人はクロールを始められないので、capture-ledger はその人の
+  capture scripts の一覧に、登録が無い時と同じに答える（空の 200。v0.124.0 までは 404 `not found`）。capture-workbench は
+  「権限が無い」を `/api/me` の `canSubmit` で見分け、帯の失敗としてでなく、一覧の中に出す。
+
+画面の字は試験に写していない。capture-workbench の `/i18n/ja.json` から鍵で読む。
+
+**パスワードは試験が決め、メモリの中にだけ持つ。** 試験は回ごとに、Floci の `AdminSetUserPassword` で 2 人に無作為の新しい
+パスワードを付け、すぐにサインインする。ファイルにもログにも書かない。capture-ledger の `idp:token` が試験の利用者に
+している事と同じ。なので、誰かが `capture-scheduler-exemptions-check` に手で付けたパスワードは 1 回流すと効かなくなり、
+e2e を 2 つ同時に流すと、`capture-scheduler-e2e` のサインインを互いに外しうる（その時、試験はそう言って落ちる）。
+ユーザープールは Floci の `ListUserPools` で名前から引く。試験は capture-ledger の `.dev/idp.env` を読まない。
+
+**何も残さない。** 何かを変える前に、確かめる人がどちらの関係も持っていないことを見る。持っていれば、試験の外で誰かが
+付けた（か、途中で止めた回が残した）物なので、試験は触らずに止まる —— authzdesk の区分のページで外してから流し直す。
+何かを押す前に、確かめる人が authzdesk の「人を足す」の form の一覧に居ることも見る。その一覧は必ず誰かが選ばれて
+いるので、居ないまま押すと、一覧の最初の人に付けてしまう。例外の行を足す前に、途中で止めた回が自分のホストに残した行を
+取り消す。終わりには、自分が付けてまだ付いている物だけを外し、足した例外の行 1 つを取り消す（ホスト
+`exemptions-screen.e2e.invalid` の行で、クロールはしない —— 「取り消す」は効いている行にだけ出る）。試験が落ちた時も、
+これは走る。
+
+doctor（`pretest:e2e`）は、この試験が要る物 —— capture-workbench・authzdesk・`acme` に居る確かめる人・管理者である
+e2e の利用者 —— を見ない。欠けていれば、試験が訳を言って落ちる。doctor を通さずに、これだけを流すには:
+
+```sh
+./node_modules/.bin/puppeteer browsers install chrome   # 1 度だけ。install は Chromium を取らない
+pnpm exec vitest run --project e2e test/e2e/exemptions-screen.e2e.test.ts
+```
 
 ### 定期の回
 
