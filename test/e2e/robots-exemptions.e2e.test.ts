@@ -29,11 +29,11 @@ import { datapackageOf, readWacz } from "./helpers/wacz.js";
  *
  * ## 要る一式
  *
- *   - **試験の主体 (`E2E_SUBJECT`。既定は `e2e`) が、例外を編集できること。** capture-ledger v0.122.0 から、行の登録と
+ *   - **試験の主体 (`E2E_SUBJECT`。既定は `capture-scheduler-e2e`) が、例外を編集できること。** capture-ledger v0.122.0 から、行の登録と
  *     取り消しは権限管理のサービス authzdesk の `can_edit`（区分 `webcapture/acme/robots-exemptions`）で決まる
  *     (許されなければ 403 `no permission to edit robots exemptions`)。authzdesk で、e2e の sub を組 `webcapture/acme` の
  *     管理者にする（`authzdesk manager add webcapture/acme user:idp/<e2e の sub> --by <名>`）か、区分の編集を付ける。
- *     OpenFGA の `admin`（`fga:grant admin`）は、v0.122.0 から例外の編集に効かない。クロールの許可 (`idp:grant --user e2e`) も要る
+ *     OpenFGA の `admin`（`fga:grant admin`）は、v0.122.0 から例外の編集に効かない。クロールの許可 (`idp:grant --user capture-scheduler-e2e`) も要る
  *   - capture-ledger が JWT で名乗る経路で動いていること (ヘッダで名乗る経路では、登録は 403)
  *   - robots.txt の例外を知る capture-ledger (行の API・`robots_exemptions` を送る・報告の `robotsExemptionId` を受ける)、
  *     `robotsOverride` を受ける BrowserHive、web-fixtures v0.39.0 以上。それより前の一式では赤

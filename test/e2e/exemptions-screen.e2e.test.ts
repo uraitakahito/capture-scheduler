@@ -4,10 +4,10 @@
  *
  * ## 2 人
  *
- * - **管理者役** —— e2e の主体（`E2E_SUBJECT`。既定は `e2e`）。acme の組の管理者で、authzdesk の区分
+ * - **管理者役** —— e2e の主体（`E2E_SUBJECT`。既定は `capture-scheduler-e2e`）。acme の組の管理者で、authzdesk の区分
  *   `webcapture/acme/robots-exemptions` の画面で、確かめ役に閲覧・編集を付け外しする。authzdesk には付け外しの API も CLI も
  *   無く（`/api/check` だけ）、「最近の付け外し」に行が残るのも画面の `POST /grant`・`/revoke` を通った時だけなので、画面を押す。
- * - **確かめ役** —— 管理者でない `exemptions-check`（`E2E_EXEMPTIONS_USER`）。acme の群に居る。この人の画面で形を見る。
+ * - **確かめ役** —— 管理者でない `capture-scheduler-exemptions-check`（`E2E_EXEMPTIONS_USER`）。acme の群に居る。この人の画面で形を見る。
  *
  * Chrome は 1 つ、cookie を分けた窓（browser context）を 2 つ。
  *
@@ -44,7 +44,7 @@ import { SUBJECT, WAGGLE, mintToken } from "./helpers/stack.js";
 const WORKBENCH = process.env["E2E_WORKBENCH_URL"] ?? "http://127.0.0.1:7080";
 const AUTHZDESK = process.env["E2E_AUTHZDESK_URL"] ?? "http://127.0.0.1:8805";
 /** 確かめ役。acme の群に居て、組の管理者でない人。 */
-const CHECKER = process.env["E2E_EXEMPTIONS_USER"] ?? "exemptions-check";
+const CHECKER = process.env["E2E_EXEMPTIONS_USER"] ?? "capture-scheduler-exemptions-check";
 const ORG = "acme";
 const AREA = `webcapture/${ORG}/robots-exemptions`;
 const AREA_PAGE = `${AUTHZDESK}/area?name=${encodeURIComponent(AREA)}`;

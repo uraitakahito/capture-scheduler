@@ -11,7 +11,7 @@ pnpm run check       # push の前に走らせる検査の全部（中身は pac
 
 `pretest:e2e` が先に doctor を `--e2e` 付きで走らせ、足りないものを名指しする ——
 [クイックスタートの「確かめる」](/quickstart/#確かめる--1-本撮れるまで)の点検に、web-fixtures と、走っている定期の回が
-無いことと、試験が名乗る手元の IdP（identity provider）の利用者 `e2e` のクロールの許可（capture-ledger で `pnpm run idp:grant --user e2e`）を足した物。立っているかだけで
+無いことと、試験が名乗る共有の IdP（identity provider）の試験の利用者 `capture-scheduler-e2e` のクロールの許可（capture-ledger の `dev:up` が段 grant で付ける。手なら capture-ledger で `pnpm run idp:grant --user capture-scheduler-e2e`）を足した物。立っているかだけで
 なく、クロールが最後まで走る設定かも見る —— どれかが外れていると、クロールは段の報告のところで
 初めて落ち、`running` のまま残る。全文検索もその 1 つ —— capture-ledger は OpenSearch
 （`CAPTURE_LEDGER_OPENSEARCH_URL`。capture-ledger の `dev:up` が書く）が無ければ起動しない。それでも API が動いたまま
@@ -23,7 +23,7 @@ vitest は必ず「No test files found, exiting with code 1」を先に出し、
 相手の宛先は環境変数で差し替えられる（`E2E_WAGGLE_URL`・`E2E_FIXTURES_URL`・
 `E2E_FIXTURES_HOST_URL`・`E2E_SUBJECT`・`E2E_LEDGER_DIR`。既定は `test/e2e/helpers/stack.ts` と
 `crawl-level.e2e.test.ts` の先頭）。試験はトークンを capture-ledger の
-`pnpm run --silent idp:token --user e2e --org acme` で取り、capture-ledger の CLI を打つ試験も向こうで打つので、
+`pnpm run --silent idp:token --user capture-scheduler-e2e --org acme` で取り、capture-ledger の CLI を打つ試験も向こうで打つので、
 capture-ledger の checkout が `../capture-ledger` に在る前提になる。git worktree から流すときは
 `E2E_LEDGER_DIR=<capture-ledger の checkout>` を付ける（無いと `spawnSync pnpm ENOENT` で落ちる）。
 doctor の点検は、同じ場所を `CAPTURE_LEDGER_DIR` から読む。

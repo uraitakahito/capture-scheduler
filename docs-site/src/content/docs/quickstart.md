@@ -101,9 +101,10 @@ break: it looks like "I changed it and nothing changed".
 Once `connect` has run, set up the local IdP on the capture-ledger side and **restart the API**.
 
 The production IdP is Amazon Cognito. Locally, [Floci](https://github.com/floci-io/floci), a
-Cognito emulator, stands in for it. It runs in capture-ledger's stack as the compose service `idp`
-(`127.0.0.1:4566`; `http://idp.capture-ledger:4566` from containers). `idp:bootstrap` creates the pool,
-the app clients and your user in it. One of the app clients is `windmill`: the flow gets its tokens
+Cognito emulator, stands in for it. It is the **shared IdP** `idp.box`, outside capture-ledger's stack
+(`127.0.0.1:8814`; `http://idp.box:4566` from containers), kept by the common DevOps with one pool for every
+product ([The shared IdP](https://uraitakahito.github.io/capture-ledger/shared-idp/)). `idp:bootstrap` adds
+capture-ledger's app clients to that pool; the pool and your user are already there. One of the app clients is `windmill`: the flow gets its tokens
 with that client's ID and secret. `idp:bootstrap` writes the issuer lines above into capture-ledger's
 `.env.local`, and the client's settings into a handoff file, `.dev/idp.env`, for
 [Hand over the key](#hand-over-the-key) below.
@@ -119,19 +120,20 @@ running**, capture-ledger's `pnpm run dev:status` prints the pid and start time 
 
 ```sh
 cd ../capture-ledger
-pnpm run idp:bootstrap   # the pool, app clients and your user; writes .env.local and .dev/idp.env
+pnpm run idp:bootstrap   # capture-ledger's app clients; writes .env.local and .dev/idp.env
 pnpm run api             # stop the one from §6 first, then use the same command
 ```
 
-Floci keeps its pool **in memory**. When its container is recreated (by `stack:up`, for example),
-the pool is gone, and the issuer, the client IDs and the secret all change. Then run
-`pnpm run dev:up --from idp` in capture-ledger: it sets the IdP up again and redoes what follows it
-(the API restart, the grant and the key handoff below).
+The shared IdP keeps its pool **on disk**, so recreating capture-ledger's stack changes neither the
+issuer nor the client IDs nor the secret. When a client is made again or the handoff changes, run
+`pnpm run dev:up --from idp` in capture-ledger: it redoes the IdP step and what follows it
+(the API restart, the grant and the key handoff below). If the shared IdP does not answer, ask the
+common DevOps (`roster ask devops`).
 
 The **last line** of the API's startup log says whether the lines took:
 
 ```text
-Archive API listening on 127.0.0.1:7070, 192.168.67.1:7070 — identity: JWT (http://127.0.0.1:4566/us-east-1_example); crawl level reports: ready
+Archive API listening on 127.0.0.1:7070, 192.168.67.1:7070 — identity: JWT (http://127.0.0.1:8814/us-east-1_example); crawl level reports: ready
 ```
 
 With `blocked`, the warnings above it name the missing lines (from capture-ledger v0.44.0).
@@ -159,7 +161,7 @@ unless `CAPTURE_LEDGER_API_URL` is set. The record of the `default` network
 (`container network inspect default`) is not read: it can disagree with the addresses actually
 handed out (on 2026-11-23 the record said `192.168.65.1` while containers got `192.168.64.1`).
 When the address moves, the container→api line of `pnpm run doctor` says the address is stale;
-re-run `windmill:capture-ledger-token` then. When Floci's pool is recreated,
+re-run `windmill:capture-ledger-token` then. When capture-ledger's clients change,
 `dev:up --from idp` re-runs it for you ([How the token gets there](#how-the-token-gets-there)).
 
 Names a capture script declares as `kind: secret` in the `params` of its `catalog.json` are placed by a
@@ -189,8 +191,8 @@ capture-ledger API   ◄── Windmill (a client credentials token: sub = the c
     └─ 202 when the tuple is there; otherwise 404 {"error":"not found"}
 ```
 
-Write that permission (on the capture-ledger side; again whenever Floci's pool is recreated, since
-the client ID changes with it):
+Write that permission (on the capture-ledger side; again whenever the windmill client is made again, since
+its ID changes with it):
 
 ```sh
 cd ../capture-ledger
@@ -239,7 +241,7 @@ fix means one ✗.
   ✓ windmill            http://127.0.0.1:8000/api/version
   …
   ✗ capture-ledger api  http://127.0.0.1:7070/healthz
-  ✗ idp                 変数 u/admin/ledger_client の iss の discovery (手元は capture-ledger の Floci)
+  ✗ idp                 変数 u/admin/ledger_client の iss の discovery (手元は共有の IdP の Floci)
   ・crawl route         先に capture-ledger api を
   ・replay-bundle route 先に capture-ledger api を
   ・jwt                 先に capture-ledger api・idp を
@@ -309,7 +311,7 @@ Every row was produced for real and checked (2026-09-19). Of the container→api
 | doctor: host→ts-compile ✗ "http://127.0.0.1:28080 に届かない"                                                                                        | ts-compile has no port on the host (the compose gained `ports:` but the container was not recreated) or it is down                                                                       | run `container-compose up -d ts-compile` in this repo                                                                                                                                                                                                                                  |
 | smoke: `failed` with 0 pages, cause `… net::ERR_NAME_NOT_RESOLVED …`                                                                                 | the URL's host does not resolve                                                                                                                                                          | check the URL; if it is right, whether BrowserHive's containers can resolve outside names                                                                                                                                                                                              |
 | doctor: can_submit ✗ "… の組織が無い" or "… のクロールの許可が無い" / smoke: `… /pages → 404`                                                        | the windmill app client may not start crawls                                                                                                                                             | `pnpm run idp:grant` in capture-ledger                                                                                                                                                                                                                                                 |
-| doctor: can_submit ✗ "トークンが通らない" / smoke: `… /pages → 401`                                                                                  | Floci's pool was recreated, and the API or Windmill's variable still has the old one                                                                                                     | `pnpm run dev:up --from idp` in capture-ledger                                                                                                                                                                                                                                         |
+| doctor: can_submit ✗ "トークンが通らない" / smoke: `… /pages → 401`                                                                                  | the API or Windmill's variable still has an old issuer or client                                                                                                                         | `pnpm run dev:up --from idp` in capture-ledger                                                                                                                                                                                                                                         |
 | doctor: jwt ✗ "ヘッダで名乗る設定で動いている" (the startup log's last line says `crawl level reports: blocked`)                                     | capture-ledger's API does not accept JWTs (`CAPTURE_LEDGER_OIDC_ISSUER` is not in effect)                                                                                                | `pnpm run dev:up --from idp` in capture-ledger (`idp:bootstrap` writes the lines, then the API restarts)                                                                                                                                                                               |
 | doctor: container→api ✗ "API がこの住所で待っていない" / smoke: `Unable to connect`                                                                  | level reports cannot reach the API from a container: `CAPTURE_LEDGER_API_HOST` does not have the worker's current gateway (an old handoff, or the gateway changed since the API started) | run `pnpm run windmill:bootstrap` here and `pnpm run connect` in capture-ledger, restart the API, then `pnpm run windmill:capture-ledger-token` (from capture-ledger, `pnpm run dev:up` runs all of these)                                                                             |
 | doctor: container→api ✗ "… への接続を API が切った"                                                                                                  | usually, the worker's address is outside capture-ledger's `CAPTURE_LEDGER_API_ALLOW_FROM` (the API logs "Refused a connection" with the address)                                         | rerun `windmill:bootstrap` (it builds the range from the worker's address) and capture-ledger's `connect`, and restart the API (editing only capture-ledger's `.env.local` is undone by the next `connect`). If the log has no such line, look for signs that the API crashed          |
@@ -342,14 +344,14 @@ running has no token to run out.
 
 **The variable is the flow's credential.** Whoever holds the client ID and secret can act as the
 flow, which is why the variable is a secret. Locally that is not a boundary: Floci's admin API lets
-anything that reaches it, the containers on capture-ledger's network included, create users and get
+anything that reaches it, the containers on the default network included, create users and get
 tokens (capture-ledger's
 [The dev IdP](https://uraitakahito.github.io/capture-ledger/development-environment/#the-dev-idp-floci)).
 
-**When Floci's pool is recreated, run `pnpm run dev:up --from idp` in capture-ledger.** Floci keeps
-the pool in memory, so recreating its container loses it: the issuer, the client ID and the secret
-all change. Old tokens stop verifying, the variable names a client that no longer exists, and the
-grant belongs to the old client ID. `dev:up --from idp` rewrites capture-ledger's `.env.local`,
+**When the issuer or the windmill client changes, run `pnpm run dev:up --from idp` in capture-ledger.**
+The shared IdP keeps its pool on disk, so this no longer happens when a stack is recreated, but it does
+when a client is made again or the IdP is moved: old tokens stop verifying, the variable names a client
+that no longer exists, and the grant belongs to the old client ID. `dev:up --from idp` rewrites capture-ledger's `.env.local`,
 restarts the API, grants the new client and re-runs `windmill:capture-ledger-token`. The error
 messages in `report_level.ts` say so, because this is easy to hit and hard to guess.
 
@@ -367,7 +369,7 @@ open http://127.0.0.1:7070/
 
 Paste it into the トークン (Token) field and press 読み込む (Load). When the line above the list says
 you are viewing as your `sub` (the ID Floci gave your user; `idp:token` prints it) in `acme`, the API
-has accepted the token. A token lasts one hour, and after Floci's pool is recreated, older tokens stop
+has accepted the token. A token lasts one hour, and after the issuer changes, older tokens stop
 working — when the picker says 401 — このトークンは通らない…
 ("this token does not get through"), get a new one with the same command and paste it. How to use
 the screen is in capture-ledger's

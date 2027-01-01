@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect, beforeAll } from "vitest";
-import { mintToken, startKey } from "./helpers/stack.js";
+import { SUBJECT as STACK_SUBJECT, mintToken, startKey } from "./helpers/stack.js";
 
 /**
  * クロール 1 本を、**production と同じ経路**で通す。
@@ -70,8 +70,8 @@ for (const file of [".env.local", ".env"]) {
 const WINDMILL = process.env["WINDMILL_URL"] ?? "http://127.0.0.1:8000";
 const WORKSPACE = process.env["WINDMILL_WORKSPACE"] ?? "crawler";
 
-/** 取り込みを始められる主体。capture-ledger 側でクロールの許可 (`fga:grant submitter`) が要る。 */
-const SUBJECT = process.env["E2E_SUBJECT"] ?? "e2e";
+/** 取り込みを始められる主体 (既定は helpers/stack.ts の 1 か所)。capture-ledger 側でクロールの許可が要る。 */
+const SUBJECT = STACK_SUBJECT;
 
 let token = "";
 

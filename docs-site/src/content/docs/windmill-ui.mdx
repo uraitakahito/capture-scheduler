@@ -219,8 +219,8 @@ pnpm run idp:grant                     # let the windmill app client start crawl
 
 If capture-ledger's OpenFGA store was wiped at the same time, run
 `fga:migrate` → `fga:deploy` there first and paste the two printed IDs into
-that repo's `.env` before granting. If the pool of [Floci](https://github.com/floci-io/floci), capture-ledger's local stand-in for
-Amazon Cognito, is gone too (its container was recreated), run
+that repo's `.env` before granting. If capture-ledger's issuer or clients changed too (on the shared IdP of
+[Floci](https://github.com/floci-io/floci), the local stand-in for Amazon Cognito), run
 `pnpm run dev:up --from idp` there after `connect` in place of the last line: it sets the
 IdP (identity provider) up again, restarts the API, grants, and re-runs `windmill:capture-ledger-token`.
 

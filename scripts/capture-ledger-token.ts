@@ -16,8 +16,9 @@
  *
  * ## 再実行が要るとき
  *
- * Floci はプールをメモリに持つ。capture-ledger のスタックを作り直すとプールが消え、client の ID も secret も
- * 替わる。capture-ledger の `pnpm run dev:up` (段 idp と token) が両方を打ち直す。
+ * 共有の IdP (`idp.box`。CAPTURE-618) はプールを保存の形で持つので、dev の作り直しでは client の ID も secret も
+ * 替わらない。替わるのは、client を作り直した時と、引き渡しの値 (endpoint など) を替えた時で、capture-ledger の
+ * `pnpm run dev:up` (段 idp と token) が両方を打ち直す。
  */
 import {
   guardEnv,
